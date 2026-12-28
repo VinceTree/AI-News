@@ -1,0 +1,118 @@
+import { env } from "cloudflare:workers";
+import { canonical, identifier, order, issue, yesterday, type Article, type Edition } from "./daily";
+import type { z } from "zod";
+
+const noCache = { "Cache-Control": "private, no-store" };
+export function result(value: unknown, status = 200) {
+  return Response.json(value, { status, headers: noCache });
+}
+export function db() {
+  if (!env.DB) throw Error("DB missing");
+  return env.DB;
+}
+export function reader(req: Request) {
+  const id = req.headers.get("oai-authenticated-user-id");
+  if (id) return id;
+  return ["localhost", "127.0.0.1"].includes(new URL(req.url).hostname) ? "local-preview" : null;
+}
+export async function load(req: Request): Promise<Edition> {
+  const url = new URL(req.url),
+    p = url.searchParams,
+    uid = reader(req),
+    target = yesterday();
+  const sql = db();
+  const dates = (
+    await sql.prepare("SELECT day FROM issues ORDER BY day DESC").all<{ day: string }>()
+  ).results.map((r) => r.day);
+  const day = p.get("day") || dates[0] || target;
+  const meta = await sql
+    .prepare("SELECT updated,coverage FROM issues WHERE day=?")
+    .bind(day)
+    .first<{ updated: string; coverage: string }>();
+  const bookmarks = uid
+    ? (
+        await sql
+          .prepare("SELECT article FROM bookmarks WHERE reader=? ORDER BY saved DESC")
+          .bind(uid)
+          .all<{ article: string }>()
+      ).results.map((x) => x.article)
+    : [];
+  const q = p.get("q")?.trim().toLowerCase().slice(0, 80);
+  const offset = Math.max(0, parseInt(p.get("offset") || "0") || 0);
+  const fav = p.get("saved") === "1";
+  const query = fav
+    ? sql
+        .prepare(
+          "SELECT a.id,a.day,a.payload FROM articles a JOIN bookmarks b ON a.id=b.article WHERE reader=? ORDER BY b.saved DESC LIMIT 101 OFFSET ?",
+        )
+        .bind(uid || "", offset)
+    : q
+      ? sql
+          .prepare(
+            "SELECT id,day,payload FROM articles WHERE instr(lookup,?)>0 ORDER BY day DESC,id LIMIT 101 OFFSET ?",
+          )
+          .bind(q, offset)
+      : sql.prepare("SELECT id,day,payload FROM articles WHERE day=? ORDER BY id").bind(day);
+  const rows = (await query.all<{ id: string; day: string; payload: string }>()).results;
+  const hasMore = !!(q || fav) && rows.length > 100;
+  const items: Article[] = (hasMore ? rows.slice(0, 100) : rows).map((r) => ({
+    ...JSON.parse(r.payload),
+    id: r.id,
+    day: r.day,
+  }));
+  if (!fav) items.sort(order);
+  return {
+    day,
+    dates,
+    items,
+    hasMore,
+    favorites: bookmarks,
+    updated: meta?.updated || null,
+    coverage: meta ? JSON.parse(meta.coverage) : null,
+    target,
+  };
+}
+export async function publish(data: z.infer<typeof issue>) {
+  const { day, articles, coverage } = data;
+  const sql = db(),
+    updated = new Date().toISOString();
+  const existing = (
+    await sql
+      .prepare("SELECT id,payload FROM articles WHERE day=?")
+      .bind(day)
+      .all<{ id: string; payload: string }>()
+  ).results;
+  const urls = new Map(existing.map((r) => [canonical(JSON.parse(r.payload).url), r.id]));
+  const keys = new Map(existing.map((r) => [r.id, canonical(JSON.parse(r.payload).url)]));
+  const operations = [
+    sql
+      .prepare(
+        "INSERT INTO issues(day,updated,coverage) VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET updated=excluded.updated, coverage=excluded.coverage",
+      )
+      .bind(day, updated, JSON.stringify(coverage)),
+  ];
+  const written = new Set<string>();
+  for (const a of articles) {
+    const url = canonical(a.url),
+      id = urls.get(url) || identifier(day, a);
+    if (keys.has(id) && keys.get(id) !== url)
+      return result({ error: "key 指向不同原文，请核对", id }, 409);
+    if (written.has(id)) continue;
+    const lookup = [a.source, a.title, a.short, a.original, a.topic, a.summary, a.authors]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    operations.push(
+      sql
+        .prepare(
+          "INSERT INTO articles(id,day,payload,lookup) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,lookup=excluded.lookup",
+        )
+        .bind(id, day, JSON.stringify(a), lookup),
+    );
+    written.add(id);
+    urls.set(url, id);
+    keys.set(id, url);
+  }
+  await sql.batch(operations);
+  return result({ day, updated, written: [...written], total: urls.size });
+}
