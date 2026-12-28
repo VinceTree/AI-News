@@ -1,4 +1,4 @@
-import { dayAt } from "./daily";
+import { dayAt, canonical } from "./daily";
 import { sources } from "./catalog";
 
 const feeds = sources.filter((s) => s[2]);
@@ -15,18 +15,26 @@ function decode(value: string) {
 export function candidates(xml: string, day: string) {
   const raw = xml.match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi) || [];
   const records = [];
+  const seen = new Set<string>();
   for (const block of raw) {
     const tag = (name: string) =>
       decode(
         block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"))?.[1] ||
           "",
       );
-    const title = tag("title"),
-      url = tag("link") || block.match(/<link\b[^>]*href=["']([^"']+)/i)?.[1] || "";
+    const title = tag("title");
+    const links = [...block.matchAll(/<link\b[^>]*>/gi)].map((x) => x[0]);
+    const alternate =
+      links.find((x) => /\brel=["']alternate["']/i.test(x)) || links.find((x) => !/\brel=/i.test(x));
+    const url = decode(alternate?.match(/\bhref=["']([^"']+)/i)?.[1] || "") || tag("link");
     const date = tag("published") || tag("pubDate") || tag("dc:date") || tag("updated");
     const timestamp = Date.parse(date);
     if (!title || !/^https:\/\//i.test(url) || !Number.isFinite(timestamp) || dayAt(timestamp) !== day)
       continue;
+    if (!URL.canParse(url) || new URL(url).username || new URL(url).password) continue;
+    const id = canonical(url);
+    if (seen.has(id)) continue;
+    seen.add(id);
     records.push({ title: title.slice(0, 220), url, sourceDate: date });
   }
   return { seen: raw.length, records };

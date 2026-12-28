@@ -1,5 +1,14 @@
 import { env } from "cloudflare:workers";
-import { canonical, identifier, order, issue, yesterday, type Article, type Edition } from "./daily";
+import {
+  platform,
+  canonical,
+  identifier,
+  order,
+  issue,
+  yesterday,
+  type Article,
+  type Edition,
+} from "./daily";
 import type { z } from "zod";
 
 const noCache = { "Cache-Control": "private, no-store" };
@@ -40,21 +49,32 @@ export async function load(req: Request): Promise<Edition> {
   const q = p.get("q")?.trim().toLowerCase().slice(0, 80);
   const offset = Math.max(0, parseInt(p.get("offset") || "0") || 0);
   const fav = p.get("saved") === "1";
+  const library = p.get("library") === "1";
   const query = fav
     ? sql
         .prepare(
           "SELECT a.id,a.day,a.payload FROM articles a JOIN bookmarks b ON a.id=b.article WHERE reader=? ORDER BY b.saved DESC LIMIT 101 OFFSET ?",
         )
         .bind(uid || "", offset)
-    : q
+    : library
       ? sql
           .prepare(
-            "SELECT id,day,payload FROM articles WHERE instr(lookup,?)>0 ORDER BY day DESC,id LIMIT 101 OFFSET ?",
+            "SELECT id,day,payload FROM articles WHERE json_extract(payload,'$.kind')='blog' ORDER BY json_extract(payload,'$.classicDate') IS NOT NULL, coalesce(json_extract(payload,'$.classicDate'),day) DESC, id LIMIT 101 OFFSET ?",
           )
-          .bind(q, offset)
-      : sql.prepare("SELECT id,day,payload FROM articles WHERE day=? ORDER BY id").bind(day);
+          .bind(offset)
+      : q
+        ? sql
+            .prepare(
+              "SELECT id,day,payload FROM articles WHERE instr(lookup,?)>0 ORDER BY day DESC,id LIMIT 101 OFFSET ?",
+            )
+            .bind(q, offset)
+        : sql
+            .prepare(
+              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL ORDER BY id",
+            )
+            .bind(day);
   const rows = (await query.all<{ id: string; day: string; payload: string }>()).results;
-  const hasMore = !!(q || fav) && rows.length > 100;
+  const hasMore = !!(q || fav || library) && rows.length > 100;
   const items: Article[] = (hasMore ? rows.slice(0, 100) : rows).map((r) => ({
     ...JSON.parse(r.payload),
     id: r.id,
@@ -84,6 +104,17 @@ export async function publish(data: z.infer<typeof issue>) {
   ).results;
   const urls = new Map(existing.map((r) => [canonical(JSON.parse(r.payload).url), r.id]));
   const keys = new Map(existing.map((r) => [r.id, canonical(JSON.parse(r.payload).url)]));
+  if (articles.some((a) => a.kind === "blog")) {
+    const past = await sql
+      .prepare(
+        "SELECT json_extract(payload,'$.url') url FROM articles WHERE day<>? AND json_extract(payload,'$.kind')='blog'",
+      )
+      .bind(day)
+      .all<{ url: string }>();
+    const seen = new Set(past.results.map((row) => canonical(row.url)));
+    const duplicate = articles.find((a) => a.kind === "blog" && seen.has(canonical(a.url)));
+    if (duplicate) return result({ error: "该博客已在其他期收录", key: duplicate.key }, 409);
+  }
   const operations = [
     sql
       .prepare(
@@ -98,7 +129,22 @@ export async function publish(data: z.infer<typeof issue>) {
     if (keys.has(id) && keys.get(id) !== url)
       return result({ error: "key 指向不同原文，请核对", id }, 409);
     if (written.has(id)) continue;
-    const lookup = [a.source, a.title, a.short, a.original, a.topic, a.summary, a.authors]
+    const lookup = [
+      a.source,
+      a.title,
+      a.short,
+      a.original,
+      a.topic,
+      a.summary,
+      a.authors,
+      platform(a.url),
+      a.kind === "blog" ? "博客 blog" : null,
+      a.language,
+      a.skill,
+      a.exercise,
+      a.goal,
+      ...a.steps.flatMap((s) => [s.title, s.text]),
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();

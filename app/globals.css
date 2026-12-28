@@ -787,6 +787,230 @@ body:has(dialog[open]) {
   padding: 10px 20px;
   font-size: 14px;
 }
+.by {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.network {
+  font-weight: 650;
+  color: var(--blue);
+}
+.pick,
+.stripe,
+.foot,
+.pickers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pick {
+  margin: 0 0 28px;
+  background: var(--tint);
+  padding: 14px 20px;
+  border-radius: 12px;
+  gap: 22px;
+}
+.library,
+.see,
+.authorsLink,
+.info button {
+  color: var(--blue);
+}
+.library {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.library span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pickTitle {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.pickTitle small,
+.signature,
+.foot,
+.book p,
+.info {
+  color: var(--muted);
+}
+.see,
+.authorsLink,
+.foot a,
+.stripe .save {
+  margin-left: auto;
+}
+.see {
+  font-size: 14px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.pickers {
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: -4px 0 24px;
+}
+.pickers button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 13px;
+}
+.pickers span {
+  opacity: 0.8;
+  font-size: 12px;
+}
+.pickers [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.pickers .authorsLink {
+  border-color: transparent;
+  padding-inline: 0;
+}
+.info {
+  font-size: 14px;
+  margin: -8px 0 24px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-bottom: 55px;
+}
+.book {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 0 22px 17px;
+  overflow: hidden;
+}
+.book:hover {
+  border-color: var(--blue);
+}
+.stripe {
+  margin: 0 -22px 18px;
+  width: calc(100% + 44px);
+  background: var(--tint);
+  padding: 10px 16px 10px 22px;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+.classic .stripe {
+  background: var(--panel);
+  color: var(--teal);
+}
+.signature {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 5px;
+}
+.book .title {
+  font-size: 19px;
+}
+.book p {
+  font-size: 15px;
+  line-height: 1.78;
+  margin: 10px 0 22px;
+}
+.foot {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  padding-top: 13px;
+  font-size: 13px;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.foot a {
+  gap: 2px;
+}
+.foot svg {
+  width: 16px;
+}
+.lab {
+  margin-top: 24px;
+  padding: 20px 23px;
+  border-radius: 12px;
+  background: var(--tint);
+}
+.lab h3 {
+  color: var(--blue);
+}
+.lab p {
+  line-height: 1.85;
+  margin-top: 10px;
+}
+@media (max-width: 1020px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mastrow {
+    gap: 24px;
+  }
+  nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 780px) {
+  .pick {
+    gap: 9px;
+    flex-wrap: wrap;
+    padding: 15px 17px;
+  }
+  .pickTitle {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .pick > span {
+    order: 3;
+    width: 100%;
+    font-size: 14px;
+  }
+  .mastrow nav {
+    justify-content: space-between;
+  }
+  .authorsLink {
+    margin-left: 0;
+  }
+}
+@media (max-width: 655px) {
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .pickers {
+    gap: 6px;
+  }
+  .pickers button {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .pickers .authorsLink {
+    padding-inline: 6px;
+  }
+  .pickTitle small {
+    width: 100%;
+  }
+  .mastrow nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .library span {
+    display: none;
+  }
+  .mastrow nav button {
+    font-size: 13px;
+  }
+}
 @media (max-width: 930px) {
   .tools {
     gap: 13px;

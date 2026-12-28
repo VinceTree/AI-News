@@ -1,5 +1,5 @@
 import { yesterday, daySchema, issue } from "../../../lib/daily";
-import { sources, guide } from "../../../lib/catalog";
+import { sources, guide, searches } from "../../../lib/catalog";
 import { batches, collect } from "../../../lib/feeds";
 import { publish, result } from "../../../lib/storage";
 
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const day = p.get("day") || yesterday();
   if (!daySchema.safeParse(day).success) return result({ error: "日期无效" }, 400);
-  if (!p.has("batch")) return result({ day, batches, guide, sources });
+  if (!p.has("batch")) return result({ day, batches, guide, sources, searches: searches(day) });
   const batch = Number(p.get("batch")),
     offset = Number(p.get("offset") || 0);
   if (
