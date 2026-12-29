@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "day": "2026-12-28",
+  "snapshot": "2026-12-28-52538460749-1",
+  "generatedAt": "2026-12-29T14:12:43.256Z",
+  "stats": {
+    "profiles": 59,
+    "profilesRead": true,
+    "known": 79,
+    "personalSeeds": 59,
+    "opmlSeeds": 78,
+    "readingSeeds": 216,
+    "attempted": 132,
+    "read": 117,
+    "failed": 38,
+    "priorFeedMatches": 21,
+    "dayCandidates": 19,
+    "review": 3,
+    "feedErrors": 15,
+    "archive": 215,
+    "related": 39,
+    "authors": 96,
+    "analyzed": 73,
+    "merged": 10
+  },
+  "pieces": [
+    {
+      "name": "daily-0.json",
+      "count": 19,
+      "sha256": "858d762d003670cc1e62740caaa82211d48d3205a09cf490e8584311daa85f2e"
+    },
+    {
+      "name": "review-0.json",
+      "count": 3,
+      "sha256": "440e1c413212331f029335946f0e8810e0a34831f9626e870d108d8e8ce48170"
+    },
+    {
+      "name": "related-0.json",
+      "count": 24,
+      "sha256": "72f557251033094050c602e5fc78557385ab92ca4a5d7d7b2740ac1bdd4cc394"
+    },
+    {
+      "name": "related-1.json",
+      "count": 15,
+      "sha256": "096fdda44fb528e28fcea7e41de15f298d2b352ebbdd889a90642063ea958d58"
+    },
+    {
+      "name": "history-0.json",
+      "count": 24,
+      "sha256": "6a4f8e9544869f66a8e058b7473fef61f6e541b92e7a31ce611705d817ab9ab7"
+    },
+    {
+      "name": "history-1.json",
+      "count": 24,
+      "sha256": "366c59bdbfb16242ee85e6a4e0c8ed0e1abfdb1864b5df2e1ebb2383d3e4489c"
+    },
+    {
+      "name": "history-2.json",
+      "count": 24,
+      "sha256": "47c0c037a00b57c2f716b3f68f22b2f720e3f2bf499eef2dd0f2cc38ea91c2a9"
+    },
+    {
+      "name": "history-3.json",
+      "count": 24,
+      "sha256": "82ca3f8f4c4b5c1ac775ec5f1bb97aafb9a524a2113478b9b40021b9a435fecd"
+    },
+    {
+      "name": "history-4.json",
+      "count": 24,
+      "sha256": "f51fde8ceb04f608ec76e96b53dc6d4dffcf28e992e342b78e593f8d6b45c83c"
+    },
+    {
+      "name": "history-5.json",
+      "count": 24,
+      "sha256": "83a80727dd761c9e6735e503da950f52808fa0fe9f5d8a91544a1cb6a1b7ea4f"
+    },
+    {
+      "name": "history-6.json",
+      "count": 24,
+      "sha256": "722b006bf976bcf58a6342183f55d999328df1dc103bbdb12b286cc15d9c8ce3"
+    },
+    {
+      "name": "history-7.json",
+      "count": 24,
+      "sha256": "b00c7f8cdb120a497211d7d5deb0e2a8d8d204267f1a19988cda633b629d2cd9"
+    },
+    {
+      "name": "history-8.json",
+      "count": 23,
+      "sha256": "1206603fa884dff4522e0cc363950645046e79b95619c985d0ea10713bc1126d"
+    },
+    {
+      "name": "authors-0.json",
+      "count": 24,
+      "sha256": "5e289f131b193e6d4f0e07d04f54fd464e547a725c8d4257457e4071425ce57a"
+    },
+    {
+      "name": "authors-1.json",
+      "count": 24,
+      "sha256": "9e8064de3d13a19aa8ee9c4af4699085da2e7ef73a6a502bf1e06b59c0cd4891"
+    },
+    {
+      "name": "authors-2.json",
+      "count": 24,
+      "sha256": "20f054578f813c69ae94f9120b7d964f94982a1ca3870375d3e3a4e48d1eb725"
+    },
+    {
+      "name": "authors-3.json",
+      "count": 24,
+      "sha256": "4d83fe81e965b8a05ab2326cb8ffbceae1d69cb127149cac35db0275cfe7cd79"
+    },
+    {
+      "name": "coverage-0.json",
+      "count": 24,
+      "sha256": "ebb77625329fad38f26c6a08eb0bcc6d0c63726f1c9e62352a4e3121eccc6b2e"
+    },
+    {
+      "name": "coverage-1.json",
+      "count": 24,
+      "sha256": "be79bd39a3fc83fb24f92735ab54fe0e6161f39537556dd0915bb1e90c9e89d3"
+    },
+    {
+      "name": "coverage-2.json",
+      "count": 24,
+      "sha256": "8d095af28010b45d828e122636c4b8328ec99f89e63715bbd217b1c57d3095d4"
+    },
+    {
+      "name": "coverage-3.json",
+      "count": 24,
+      "sha256": "05b636d0e731667a9b859adf75eddbd78f0999f436b345b2dc90755d71821b58"
+    },
+    {
+      "name": "coverage-4.json",
+      "count": 21,
+      "sha256": "a121995813370b7dea5143b7c4b06792b00607bce30e171ba5db760651c88eb9"
+    },
+    {
+      "name": "failures-0.json",
+      "count": 24,
+      "sha256": "7293dc60013b3c55ead95fda84acd11c5aeb077306dd558c11391fb951fd92d6"
+    },
+    {
+      "name": "failures-1.json",
+      "count": 14,
+      "sha256": "cceb5001143c5f623ca2c7dbe1040e17fb1d068679dd95ffb3202ea4f4fd7ea6"
+    }
+  ]
+}
