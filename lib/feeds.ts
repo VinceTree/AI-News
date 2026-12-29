@@ -1,7 +1,7 @@
 import { dayAt, canonical } from "./daily";
-import { sources } from "./catalog";
+import { sources, projects } from "./catalog";
 
-const feeds = sources.filter((s) => s[2]);
+const feeds = sources.filter((s) => s[2] && !projects.includes(s[0]));
 export const batches = Math.ceil(feeds.length / 4);
 function decode(value: string) {
   return value
@@ -27,15 +27,31 @@ export function candidates(xml: string, day: string) {
     const alternate =
       links.find((x) => /\brel=["']alternate["']/i.test(x)) || links.find((x) => !/\brel=/i.test(x));
     const url = decode(alternate?.match(/\bhref=["']([^"']+)/i)?.[1] || "") || tag("link");
-    const date = tag("published") || tag("pubDate") || tag("dc:date") || tag("updated");
+    const posted = tag("published") || tag("pubDate") || tag("dc:date");
+    const date = posted || tag("updated");
     const timestamp = Date.parse(date);
-    if (!title || !/^https:\/\//i.test(url) || !Number.isFinite(timestamp) || dayAt(timestamp) !== day)
-      continue;
+    if (!title || !/^https:\/\//i.test(url) || !Number.isFinite(timestamp)) continue;
     if (!URL.canParse(url) || new URL(url).username || new URL(url).password) continue;
+    const actual = dayAt(timestamp);
+    // Atom release entries often supply only updated, which can fall after midnight.
+    const revisedRelease =
+      !posted && new URL(url).hostname === "github.com" && url.includes("/releases/tag/");
+    if (actual !== day && !(revisedRelease && dayAt(timestamp - 86400000) === day)) continue;
     const id = canonical(url);
     if (seen.has(id)) continue;
     seen.add(id);
-    records.push({ title: title.slice(0, 220), url, sourceDate: date });
+    const snippet = (tag("description") || tag("summary") || tag("media:description") || tag("content"))
+      .replace(/&lt;.*?&gt;/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 320);
+    records.push({
+      title: title.slice(0, 220),
+      url,
+      sourceDate: date,
+      snippet,
+      dateBasis: posted ? "来源发布日期" : "仅更新时间，需回查首发",
+    });
   }
   return { seen: raw.length, records };
 }

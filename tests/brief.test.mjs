@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
+  mergeEntry,
+  distinctStories,
   platform,
   archived,
   canonical,
@@ -13,6 +15,8 @@ import {
   order,
   issue,
 } from "../lib/daily.ts";
+import { choose, models, papers, releases } from "../lib/discovery.ts";
+import { writerAllowed } from "../lib/writer.ts";
 import { candidates } from "../lib/feeds.ts";
 import { searches, socialSources, writers, sources } from "../lib/catalog.ts";
 
@@ -131,12 +135,12 @@ test("相同帖子、短链接、评论链接和分享参数不应重复入库",
     canonical("https://www.facebook.com/demo/posts/123/"),
   );
 });
-test("媒体先看一手社区动态，转载不进入新增日报", () => {
+test("正式发布的优先级高于一般社交帖，低价值转载不进入新增日报", () => {
   assert.ok(
     order(
       { ...a, day, id: "post", tier: "关注", url: "https://x.com/a/status/1" },
       { ...a, day, id: "official" },
-    ) < 0,
+    ) > 0,
   );
   for (const domain of ["m.ithome.com", "www.douyin.com", "js.news.cn", "36kr.com", "techcrunch.com"]) {
     assert.ok(!entry.safeParse({ ...a, url: "https://" + domain + "/story" }).success);
@@ -190,4 +194,129 @@ test("Atom 优先原始发布日期和正文链接，跳过重复视频与仅更
   assert.equal(parsed.records.length, 1);
   assert.equal(parsed.records[0].url, "https://www.youtube.com/watch?v=abcdefghijk&t=1");
   assert.equal(candidates(body, "2026-12-28").records.length, 0);
+});
+
+test("专业报道须有具体原文和独立来源的增量，演示和求助不得标成必读", () => {
+  const reported = {
+    ...a,
+    url: "https://techcrunch.com/test",
+    eventId: "model-release",
+    impact: "有新证据",
+    section: "重大发布",
+    evidence: "原创报道",
+    note: "局限",
+  };
+  assert.equal(entry.safeParse(reported).success, false);
+  const links = [
+    { name: "模型卡", url: "https://huggingface.co/org/project", contribution: "版本和参数" },
+  ];
+  assert.ok(entry.safeParse({ ...reported, links }).success);
+  assert.ok(!entry.safeParse({ ...reported, links, url: "https://techcrunch.com/" }).success);
+  assert.ok(!entry.safeParse({ ...reported, links, evidence: "社区讨论" }).success);
+  assert.ok(!entry.safeParse({ ...reported, links, evidence: "作者演示" }).success);
+  assert.ok(
+    !entry.safeParse({ ...reported, links: [{ ...links[0], url: "https://www.theverge.com/test" }] })
+      .success,
+  );
+});
+test("模型权重、论文登榜与版本更正各用各的时间口径", () => {
+  const when = "2026-12-28";
+  const repo = "unslothai/unsloth";
+  const record = {
+    html_url: "https://github.com/" + repo + "/releases/tag/v0.1.943-beta",
+    tag_name: "v0.1.943-beta",
+    published_at: "2026-12-28T15:48:55Z",
+    updated_at: "2026-12-28T16:59:27Z",
+  };
+  assert.equal(releases([record], when, repo).length, 1);
+  assert.equal(releases([record], "2026-12-29", repo).length, 0);
+  const atom =
+    "<entry><title>Dynamic v3.5</title><link href='" +
+    record.html_url +
+    "'/><updated>" +
+    record.updated_at +
+    "</updated></entry>";
+  assert.match(candidates(atom, when).records[0].dateBasis, /需回查/);
+  assert.equal(candidates(atom.replace("github.com", "news.example"), when).records.length, 0);
+  assert.equal(
+    models(
+      [
+        {
+          id: "Dexmal/DM1-Flash",
+          createdAt: "2026-12-25T04:10:08Z",
+          lastModified: "2026-12-28T14:31:00Z",
+        },
+      ],
+      when,
+    )[0].review,
+    true,
+  );
+  assert.equal(
+    papers(
+      [{ paper: { id: "2612.41456", title: "older", publishedAt: "2026-12-23T19:00:00Z" } }],
+      when,
+    )[0].review,
+    true,
+  );
+  assert.equal(
+    canonical("https://huggingface.co/papers/2612.04570"),
+    canonical("https://arxiv.org/abs/2612.04570v2"),
+  );
+});
+test("分组覆盖发布、性能、开源、产业与论文，候选保留小众来源并优先具体实验", () => {
+  const queries = searches(day);
+  for (const label of ["重大发布", "更新与性能", "社区与开源", "行业动态", "blog", "paper"])
+    assert.ok(queries[label].length >= 3);
+  const lead = {
+    source: "A",
+    url: "https://a.test/release",
+    title: "Release: 4B benchmarks",
+    snippet: "vs baseline",
+    review: false,
+  };
+  const other = { ...lead, source: "B", url: "https://b.test/test", title: "Open weights" };
+  const roundup = { ...lead, url: "https://a.test/top", title: "Top 10 daily digest" };
+  const order = choose([roundup, lead, other, { ...lead, url: lead.url + "?utm_source=other" }]);
+  assert.deepEqual(
+    order.map((l) => l.url),
+    [lead.url, other.url, roundup.url],
+  );
+});
+test("同一事件合并多条报道，保留身份和原文链接；已有重复仅在主稿包含来源后折叠", () => {
+  const primary = { ...entry.parse(a), day, id: "one", eventId: "app-event" };
+  const extra = {
+    ...primary,
+    key: "extra",
+    url: "https://example.net/article",
+    source: "独立评测",
+    id: "two",
+    relatedTo: primary.key,
+  };
+  const combined = mergeEntry(primary, extra);
+  assert.equal(combined.key, primary.key);
+  assert.equal(combined.links.length, 1);
+  assert.deepEqual(mergeEntry(combined, extra).links, combined.links);
+  assert.equal(distinctStories([primary, extra]).length, 2);
+  assert.equal(distinctStories([combined, extra]).length, 1);
+  assert.equal(distinctStories([combined, { ...extra, day: "2026-12-26" }]).length, 2);
+});
+test("公开阅读和采编授权相互独立", async () => {
+  const headers = { "X-Brief-Writer": "1" };
+  const req = (host, more = {}) =>
+    new Request("https://" + host + "/api/edition", {
+      method: "POST",
+      headers: { ...headers, ...more },
+    });
+  assert.ok(!(await writerAllowed(req("example.org"))));
+  assert.ok(await writerAllowed(req("localhost")));
+  const proof = "a".repeat(64);
+  const digest = Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(proof)),
+  ).toString("hex");
+  const auth = { "X-Brief-Proof": proof };
+  assert.ok(await writerAllowed(req("example.org", auth), digest));
+  assert.ok(!(await writerAllowed(req("example.org", auth), "c".repeat(64))));
+  assert.ok(
+    !(await writerAllowed(req("example.org", { ...auth, origin: "https://example.org" }), digest)),
+  );
 });

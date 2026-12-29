@@ -1,3 +1,6 @@
+import { env } from "cloudflare:workers";
+import { writerAllowed } from "../../../lib/writer";
+import { discovery, isLane, scan } from "../../../lib/discovery";
 import { yesterday, daySchema, issue } from "../../../lib/daily";
 import { sources, guide, searches } from "../../../lib/catalog";
 import { batches, collect } from "../../../lib/feeds";
@@ -8,7 +11,15 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const day = p.get("day") || yesterday();
   if (!daySchema.safeParse(day).success) return result({ error: "日期无效" }, 400);
-  if (!p.has("batch")) return result({ day, batches, guide, sources, searches: searches(day) });
+  if (p.has("lane")) {
+    const lane = p.get("lane") || "",
+      offset = Number(p.get("offset") || 0);
+    if (!isLane(lane) || !Number.isSafeInteger(offset) || offset < 0 || offset > 5000)
+      return result({ error: "检索分组或分页无效" }, 400);
+    return result(await scan(lane, day, offset));
+  }
+  if (!p.has("batch"))
+    return result({ day, discovery, batches, guide, sources, searches: searches(day) });
   const batch = Number(p.get("batch")),
     offset = Number(p.get("offset") || 0);
   if (
@@ -22,14 +33,7 @@ export async function GET(req: Request) {
   return result(await collect(batch, day, offset));
 }
 export async function POST(req: Request) {
-  // The site is owner-private. Sites dispatch authenticates service traffic before
-  // it reaches the Worker. This operation is never exposed to a browser visitor.
-  if (
-    req.headers.get("X-Brief-Writer") !== "1" ||
-    req.headers.has("origin") ||
-    req.headers.has("oai-authenticated-user-id") ||
-    req.headers.has("sec-fetch-site")
-  )
+  if (!(await writerAllowed(req, (env as unknown as { BRIEF_PROOF_HASH?: string }).BRIEF_PROOF_HASH)))
     return result({ error: "仅接受站点服务写入" }, 403);
   if (!req.headers.get("content-type")?.includes("application/json"))
     return result({ error: "需要 JSON" }, 415);
@@ -43,6 +47,13 @@ export async function POST(req: Request) {
   }
   const parsed = issue.safeParse(body);
   if (!parsed.success) return result({ error: parsed.error.issues.slice(0, 15) }, 422);
+  const weak = parsed.data.articles
+    .filter(
+      (a) => a.kind === "news" && (!a.section || !a.eventId || !a.evidence || !a.impact || !a.note),
+    )
+    .map((a) => a.key);
+  if (weak.length && !["localhost", "127.0.0.1"].includes(new URL(req.url).hostname))
+    return result({ error: "新闻需填写 section、eventId、evidence、impact、note", keys: weak }, 422);
   if (parsed.data.day > yesterday()) return result({ error: "只归档已结束的上海自然日" }, 422);
   return publish(parsed.data);
 }

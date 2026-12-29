@@ -69,20 +69,67 @@ const excluded = [
   "douyin.com",
   "toutiao.com",
   "tiktok.com",
-  "theverge.com",
-  "techcrunch.com",
-  "arstechnica.com",
-  "technologyreview.com",
 ];
 export function archived(url: string) {
   const host = new URL(url).hostname;
   return excluded.some((x) => host === x || host.endsWith("." + x));
+}
+export const channels = ["重大发布", "更新与性能", "社区与开源", "行业动态"] as const;
+export const evidenceTypes = [
+  "正式发布",
+  "版本记录",
+  "独立实测",
+  "原始文件",
+  "研究论文",
+  "原创报道",
+  "作者演示",
+  "社区讨论",
+] as const;
+const publications = [
+  "the-decoder.com",
+  "thedecoder.com",
+  "techcrunch.com",
+  "arstechnica.com",
+  "siliconangle.com",
+  "technologyreview.com",
+  "reuters.com",
+  "bloomberg.com",
+  "apnews.com",
+  "theverge.com",
+  "ifanr.com",
+  "venturebeat.com",
+  "therobotdaily.com",
+  "thereelstack.com",
+  "ft.com",
+  "theinformation.com",
+];
+export function press(link: string) {
+  const h = new URL(link).hostname;
+  return publications.some((d) => h === d || h.endsWith("." + d));
+}
+export function sourceLabel(a: Entry) {
+  return (
+    platform(a.url) ||
+    (archived(a.url) ? "历史转载" : press(a.url) || a.evidence === "原创报道" ? "专业媒体" : "一手资料")
+  );
 }
 export const entry = z
   .object({
     key: z.string().regex(/^[a-z0-9][a-z0-9-]{1,89}$/),
     kind: z.enum(["news", "paper", "blog"]),
     tier: z.enum(tiers),
+    section: z.enum(channels).optional(),
+    evidence: z.enum(evidenceTypes).optional(),
+    eventId: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,94}$/)
+      .optional(),
+    impact: detail.optional(),
+    priorDay: daySchema.optional(),
+    relatedTo: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,89}$/)
+      .optional(),
     skill: z.enum(skills).optional(),
     language: label.optional(),
     exercise: detail.optional(),
@@ -102,7 +149,7 @@ export const entry = z
     basis: label,
     cover: z.string().max(34).optional(),
     links: z
-      .array(z.object({ name: label, url: safe }))
+      .array(z.object({ name: label, url: safe, contribution: label.optional() }))
       .max(12)
       .default([]),
     original: z.string().max(420).optional(),
@@ -118,6 +165,32 @@ export const entry = z
   })
   .superRefine((a, c) => {
     if (!safe.safeParse(a.url).success) return;
+    if (a.kind === "news") {
+      const fail = (message: string) => c.addIssue({ code: "custom", message });
+      if (
+        press(a.url) &&
+        (!a.evidence ||
+          !a.section ||
+          !a.eventId ||
+          !a.impact ||
+          !a.links.some(
+            (l) =>
+              l.contribution &&
+              safe.safeParse(l.url).success &&
+              !press(l.url) &&
+              !archived(l.url) &&
+              new URL(l.url).pathname !== "/" &&
+              canonical(l.url) !== canonical(a.url),
+          ))
+      )
+        fail("专业报道需注明事件、影响及可追溯的外部原始材料");
+      if ((press(a.url) || a.eventId) && new URL(a.url).pathname === "/")
+        fail("请链接到具体事件，不能使用站点首页");
+      if (a.evidence && (!a.section || !a.eventId || !a.impact || !a.note))
+        fail("补充事件编号、栏目、影响和证据边界");
+      if ((a.evidence === "社区讨论" || a.evidence === "作者演示") && a.tier === "必读")
+        fail("未经验证的讨论或演示不能标为必读");
+    }
     if (archived(a.url))
       c.addIssue({ code: "custom", message: "请改用原帖、作者原文、技术团队或论文链接" });
     if (
@@ -153,9 +226,11 @@ export const coverage = z.object({
   web: z.boolean(),
   note: z.string().max(700),
   partial: z.boolean(),
+  overview: z.string().trim().min(5).max(320).optional(),
 });
 export const issue = z
   .object({ day: daySchema, coverage, articles: z.array(entry).max(70) })
+  .refine((i) => i.articles.every((a) => !a.priorDay || a.priorDay < i.day), "前次公开日期应早于本期")
   .refine(
     (i) => i.articles.every((a) => !a.classicDate || a.classicDate < i.day),
     "常读文章的原始日期需早于收录日",
@@ -173,12 +248,21 @@ export type Edition = {
   target: string;
   hasMore: boolean;
 };
+export function evidenceRank(a: Article) {
+  if (a.kind === "blog") return 0;
+  if (a.evidence === "社区讨论") return 6;
+  if (a.evidence === "作者演示") return 5;
+  if (!a.evidence) return platform(a.url) ? 4 : 3;
+  if (a.evidence === "原创报道") return 2;
+  return a.links.some((l) => l.contribution) ? 0 : 1;
+}
 export function order(a: Article, b: Article) {
   return (
     Number(!!a.classicDate) - Number(!!b.classicDate) ||
     (b.classicDate || b.day).localeCompare(a.classicDate || a.day) ||
-    Number(a.kind === "news" && !platform(a.url)) - Number(b.kind === "news" && !platform(b.url)) ||
     tiers.indexOf(a.tier) - tiers.indexOf(b.tier) ||
+    evidenceRank(a) - evidenceRank(b) ||
+    Number(!!a.priorDay) - Number(!!b.priorDay) ||
     (b.time || "").localeCompare(a.time || "") ||
     a.id.localeCompare(b.id)
   );
@@ -209,9 +293,37 @@ export function canonical(input: string) {
   [...u.searchParams.keys()].forEach((k) => {
     if (/^(utm_|ref$|fbclid$)/i.test(k)) u.searchParams.delete(k);
   });
+  if (u.hostname === "huggingface.co" && /^\/papers\/\d{4}\.\d+(v\d+)?\/?$/.test(u.pathname))
+    return "arxiv:" + u.pathname.split("/")[2].replace(/v\d+$/, "");
   if (u.hostname === "arxiv.org")
     return u.pathname.replace(/^\/(abs|html|pdf)\//, "arxiv:").replace(/(v\d+)?(\.pdf)?$/, "");
   return u.toString().replace(/\/$/, "");
+}
+export function distinctStories(items: Article[]) {
+  const references = new Map(
+    items
+      .filter((a) => !a.relatedTo)
+      .map((a) => [a.day + ":" + a.key, new Set(a.links.map((l) => canonical(l.url)))]),
+  );
+  // Suppress only if the primary story actually includes this source. Its old URL
+  // remains usable through search, bookmarks and history.
+  return items.filter(
+    (a) => !a.relatedTo || !references.get(a.day + ":" + a.relatedTo)?.has(canonical(a.url)),
+  );
+}
+export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry {
+  if (!previous) return incoming;
+  const duplicate = canonical(previous.url) === canonical(incoming.url);
+  const primary = duplicate ? incoming : previous;
+  const references = [...incoming.links, ...previous.links];
+  if (!duplicate)
+    references.unshift({ name: incoming.source, url: incoming.url, contribution: incoming.short });
+  const links = new Map<string, Entry["links"][number]>();
+  for (const link of references) {
+    const id = canonical(link.url);
+    if (id !== canonical(primary.url) && !links.has(id)) links.set(id, link);
+  }
+  return { ...primary, key: previous.key, links: [...links.values()].slice(0, 12) };
 }
 export function identifier(day: string, a: Entry) {
   const id = canonical(a.url);

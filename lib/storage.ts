@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import {
+  mergeEntry,
+  type Entry,
   platform,
   canonical,
   identifier,
@@ -115,6 +117,11 @@ export async function publish(data: z.infer<typeof issue>) {
     const duplicate = articles.find((a) => a.kind === "blog" && seen.has(canonical(a.url)));
     if (duplicate) return result({ error: "该博客已在其他期收录", key: duplicate.key }, 409);
   }
+  // One durable article ID per event and day, including later reporting.
+  const byId = new Map(existing.map((r) => [r.id, JSON.parse(r.payload) as Entry]));
+  const events = new Map<string, string>();
+  for (const [id, x] of byId) if (x.eventId) events.set(x.eventId, id);
+  const pending = new Map<string, Entry>();
   const operations = [
     sql
       .prepare(
@@ -123,12 +130,25 @@ export async function publish(data: z.infer<typeof issue>) {
       .bind(day, updated, JSON.stringify(coverage)),
   ];
   const written = new Set<string>();
-  for (const a of articles) {
-    const url = canonical(a.url),
-      id = urls.get(url) || identifier(day, a);
-    if (keys.has(id) && keys.get(id) !== url)
-      return result({ error: "key 指向不同原文，请核对", id }, 409);
-    if (written.has(id)) continue;
+  for (const incoming of articles) {
+    const url = canonical(incoming.url),
+      matching = incoming.eventId && events.get(incoming.eventId);
+    const id = matching || urls.get(url) || identifier(day, incoming);
+    const previous = pending.get(id) || byId.get(id);
+    if (
+      (keys.has(id) && keys.get(id) !== url && !matching) ||
+      (urls.has(url) && urls.get(url) !== id) ||
+      (previous?.eventId && previous.eventId !== incoming.eventId) ||
+      (previous && previous.kind !== incoming.kind)
+    )
+      return result({ error: "事件编号、来源或栏目冲突，请核对", id }, 409);
+    if (incoming.eventId) events.set(incoming.eventId, id);
+    const merged = mergeEntry(previous, incoming);
+    pending.set(id, merged);
+    urls.set(url, id);
+    keys.set(id, canonical(merged.url));
+  }
+  for (const [id, a] of pending) {
     const lookup = [
       a.source,
       a.title,
@@ -137,6 +157,12 @@ export async function publish(data: z.infer<typeof issue>) {
       a.topic,
       a.summary,
       a.authors,
+      a.section,
+      a.eventId,
+      a.impact,
+      a.note,
+      a.evidence,
+      ...a.links.flatMap((l) => [l.name, l.contribution]),
       platform(a.url),
       a.kind === "blog" ? "博客 blog" : null,
       a.language,
@@ -156,9 +182,12 @@ export async function publish(data: z.infer<typeof issue>) {
         .bind(id, day, JSON.stringify(a), lookup),
     );
     written.add(id);
-    urls.set(url, id);
-    keys.set(id, url);
   }
   await sql.batch(operations);
-  return result({ day, updated, written: [...written], total: urls.size });
+  return result({
+    day,
+    updated,
+    written: [...written],
+    total: new Set([...byId.keys(), ...written]).size,
+  });
 }

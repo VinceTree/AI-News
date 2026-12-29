@@ -1256,3 +1256,44 @@ body:has(dialog[open]) {
     transition: none !important;
   }
 }
+.dayline {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  font-size: 16px;
+  line-height: 1.8;
+  padding: 0 0 18px;
+  margin-top: -6px;
+}
+.dayline strong {
+  white-space: nowrap;
+  color: var(--blue);
+}
+.evidence {
+  margin: 26px 0 14px;
+}
+.evidence > div {
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.evidence a {
+  font-weight: 600;
+}
+.evidence p {
+  margin: 4px 0;
+  line-height: 1.8;
+}
+.pickers.sections {
+  margin-top: -12px;
+}
+@media (max-width: 655px) {
+  .dayline {
+    display: block;
+    font-size: 15px;
+  }
+  .dayline strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+}

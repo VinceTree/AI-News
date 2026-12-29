@@ -21,7 +21,18 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { platform, platforms, skills, archived, tiers, type Article, type Edition } from "../lib/daily";
+import {
+  distinctStories,
+  channels,
+  sourceLabel,
+  platform,
+  platforms,
+  skills,
+  archived,
+  tiers,
+  type Article,
+  type Edition,
+} from "../lib/daily";
 import { sources, writers } from "../lib/catalog";
 
 type Tab = "home" | "blog" | "news" | "paper" | "saved" | "search";
@@ -372,7 +383,7 @@ export default function Home() {
         <Level a={a} />
         {a.kind === "news" && (
           <span className="network">
-            {platform(a.url) || (archived(a.url) ? "历史转载" : "官方")}
+            {sourceLabel(a)}
             {platform(a.url) === "X" && a.note?.includes("未能直接读取") ? " · 另核资料" : ""}
           </span>
         )}
@@ -383,7 +394,8 @@ export default function Home() {
         )}
         <span>{a.source}</span>
         <i>/</i>
-        <span>{a.topic}</span>
+        <span>{a.section || a.topic}</span>
+        {full && a.evidence && <span className="network">{a.evidence}</span>}
         {(full || mode !== "daily") && (
           <span>
             {dayString(a.classicDate || a.day)} {a.time}
@@ -489,10 +501,32 @@ export default function Home() {
             </p>
           </section>
         )}
+        {a.impact && (
+          <section className="lab">
+            <h3>为什么值得关注</h3>
+            <p>{a.impact}</p>
+            {a.priorDay && <p>此前公开于 {dayString(a.priorDay)}，本期收录新增信息。</p>}
+          </section>
+        )}
         {a.note && (
           <section className="note">
             <h3>{a.kind === "paper" ? "研究边界" : "值得留意"}</h3>
             <p>{a.note}</p>
+          </section>
+        )}
+        {a.links.some((l) => l.contribution) && (
+          <section className="evidence">
+            <h3>交叉核对</h3>
+            {a.links
+              .filter((l) => l.contribution)
+              .map((l) => (
+                <div key={l.url}>
+                  <a href={l.url} target="_blank" rel="noreferrer">
+                    {l.name}
+                  </a>
+                  <p>{l.contribution}</p>
+                </div>
+              ))}
           </section>
         )}
         <div className="links">
@@ -510,7 +544,7 @@ export default function Home() {
                         : "查看原文",
               url: a.url,
             },
-            ...a.links,
+            ...a.links.filter((l) => !l.contribution),
           ].map((l) => (
             <a key={l.url} href={l.url} target="_blank" rel="noreferrer">
               {l.name}
@@ -526,7 +560,7 @@ export default function Home() {
     );
   }
   const shown =
-    data?.items.filter(
+    (mode === "daily" && !id ? distinctStories(data?.items || []) : data?.items || []).filter(
       (a) =>
         (tab === "search" || tab === "saved" || a.kind !== "news" || !archived(a.url)) &&
         (tab === "home" || tab === "search" || tab === "saved" || a.kind === tab),
@@ -534,7 +568,7 @@ export default function Home() {
   const matches = (a: Article, f: string) =>
     !f ||
     (tab === "news"
-      ? (platform(a.url) || "官方") === f
+      ? sourceLabel(a) === f || a.section === f
       : tab === "blog"
         ? f === "常读精选"
           ? !!a.classicDate
@@ -726,7 +760,7 @@ export default function Home() {
                   aria-label={tab === "news" ? "按平台筛选" : "筛选博客"}
                 >
                   {(tab === "news"
-                    ? ["", ...platforms, "官方"]
+                    ? ["", ...platforms, "一手资料", "专业媒体"]
                     : ["", "本期新文", ...skills, "常读精选"]
                   ).map((f) => (
                     <button
@@ -745,13 +779,39 @@ export default function Home() {
                     </button>
                   )}
                 </div>
+                {tab === "news" && ranked.some((a) => a.section) && (
+                  <div className="pickers sections" role="group" aria-label="按事件筛选">
+                    {channels.map((c) => (
+                      <button
+                        key={c}
+                        aria-pressed={filter === c}
+                        onClick={() =>
+                          go(
+                            { ...view, id: "", filter: filter === c ? "" : c },
+                            !!history.state?.child,
+                            true,
+                          )
+                        }
+                      >
+                        {c}
+                        <span>{ranked.filter((a) => a.section === c).length}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {tab === "news" && (
                   <p className="info">
-                    优先阅读原帖与作者演示。数字只统计本期已收录的内容。
+                    按重要性和证据排序。平台数字按主来源统计。
                     <button onClick={() => coverage.current?.showModal()}>查看核验记录</button>
                   </p>
                 )}
               </>
+            )}
+            {!full && tab === "home" && cov?.overview && (
+              <section className="dayline">
+                <strong>本期速览</strong>
+                <p>{cov.overview}</p>
+              </section>
             )}
             {!full && tab === "home" && (
               <section className="pick">
@@ -784,7 +844,7 @@ export default function Home() {
                   ? "点文章旁的书签，即可保存到这里。"
                   : filter && !filtered.length && !topic && !tier
                     ? tab === "news"
-                      ? "本期未收录该平台的可核验原文。"
+                      ? "本期没有符合该筛选的可核实内容。"
                       : "没有符合条件的文章。"
                     : !tier && !topic
                       ? tab === "search"
