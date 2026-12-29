@@ -143,6 +143,28 @@ export function sourceLabel(a: Entry) {
         : "一手资料")
   );
 }
+export const decay = { api: 7, tools: 14, engineering: 30, training: 90, theory: 365 } as const;
+const revision = z.object({
+  date: daySchema,
+  kind: z.enum(["新实验", "模型适配", "代码变更", "结论修订"]),
+  change: z.string().trim().min(8).max(450),
+  proof: safe,
+});
+export const blogInfo = z
+  .object({
+    by: z.array(label).min(1).max(20),
+    type: z.enum(["api", "tools", "engineering", "training", "theory"]),
+    subjects: z.array(label).min(1).max(8),
+    quality: z.number().int().min(0).max(100),
+    reason: label,
+    format: z.enum(["索引", "教程", "精读"]),
+    classic: z.boolean().optional(),
+    validity: z.enum(["部分过时", "已被替代"]).optional(),
+    alternative: safe.optional(),
+    revision: revision.optional(),
+  })
+  .strict();
+export type BlogInfo = z.infer<typeof blogInfo>;
 export const entry = z
   .object({
     key: z.string().regex(/^[a-z0-9][a-z0-9-]{1,89}$/),
@@ -160,6 +182,7 @@ export const entry = z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{1,89}$/)
       .optional(),
+    blog: blogInfo.optional(),
     workshop: workshop.optional(),
     skill: z.enum(skills).optional(),
     language: label.optional(),
@@ -233,7 +256,26 @@ export const entry = z
     )
       c.addIssue({ code: "custom", message: "社交平台须给具体帖子或视频链接" });
     if (
+      a.blog &&
+      (a.kind !== "blog" ||
+        !a.language ||
+        !a.original ||
+        !a.skill ||
+        (a.blog.validity && !a.note) ||
+        (a.blog.validity === "已被替代" && !a.blog.alternative) ||
+        (a.blog.format === "精读" && (!a.note || a.steps.length < 3)) ||
+        (a.blog.format === "索引" && (a.blog.classic || a.workshop)) ||
+        platform(a.url) ||
+        new URL(a.url).pathname === "/")
+    )
+      c.addIssue({
+        code: "custom",
+        message:
+          "博客需有署名、原题、难度、语种和原文。精读须有三步解读与限制，过时须注明依据与替代来源",
+      });
+    if (
       a.kind === "blog" &&
+      a.blog?.format !== "索引" &&
       (!a.skill ||
         !a.language ||
         !a.exercise ||
@@ -279,6 +321,16 @@ export const coverage = z.object({
 });
 export const issue = z
   .object({ day: daySchema, coverage, articles: z.array(entry).max(70) })
+  .refine(
+    (i) =>
+      i.articles.every(
+        (a) =>
+          !a.blog?.revision ||
+          (a.blog.revision.date > (a.classicDate || i.day) &&
+            a.blog.revision.date <= dayAt(Date.now())),
+      ),
+    "重大修订必须发生在首发后且不晚于今天",
+  )
   .refine(
     (i) => i.articles.every((a) => !a.priorDay || a.priorDay < i.day),
     "前次公开日期应早于本期",
@@ -361,6 +413,7 @@ export function canonical(input: string) {
     return "arxiv:" + u.pathname.split("/")[2].replace(/v\d+$/, "");
   if (u.hostname === "arxiv.org")
     return u.pathname.replace(/^\/(abs|html|pdf)\//, "arxiv:").replace(/(v\d+)?(\.pdf)?$/, "");
+  u.pathname = u.pathname.replace(/\/index\.html?$/i, "/");
   return u.toString().replace(/\/$/, "");
 }
 export function distinctStories(items: Article[]) {
@@ -377,7 +430,32 @@ export function distinctStories(items: Article[]) {
 }
 export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry {
   if (!previous) return incoming;
-  if (previous.workshop && !incoming.workshop) return previous;
+  if (previous.kind === "blog" && incoming.kind === "blog") {
+    const blog = incoming.blog || previous.blog;
+    const revised = previous.blog?.revision;
+    const keepRevision = revised && (!blog?.revision || revised.date > blog.revision.date);
+    const keepBody =
+      (previous.workshop && !incoming.workshop) ||
+      (previous.blog?.format === "精读" && incoming.blog?.format !== "精读") ||
+      (previous.blog?.format !== "索引" && incoming.blog?.format === "索引");
+    if (!incoming.blog && (keepBody || previous.blog)) return previous;
+    if (revised && blog?.revision && revised.date > blog.revision.date) return previous;
+    if (blog) {
+      const format = keepBody
+        ? previous.blog?.format || (previous.workshop ? "精读" : "教程")
+        : blog.format;
+      incoming = {
+        ...(keepBody ? previous : incoming),
+        note: incoming.note || previous.note,
+        blog: {
+          ...blog,
+          format,
+          classic: blog.classic ?? previous.blog?.classic,
+          ...(keepRevision ? { revision: revised } : {}),
+        },
+      };
+    }
+  }
   const duplicate = canonical(previous.url) === canonical(incoming.url);
   const primary = duplicate ? incoming : previous;
   const references = [...incoming.links, ...previous.links];

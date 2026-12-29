@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { writerAllowed } from "../../../lib/writer";
-import { discovery, isLane, scan } from "../../../lib/discovery";
-import { yesterday, daySchema, issue, allowedEdition } from "../../../lib/daily";
+import { archives, backlog, discovery, isLane, scan } from "../../../lib/discovery";
+import { dayAt, yesterday, daySchema, issue, allowedEdition } from "../../../lib/daily";
 import { sources, guide, searches } from "../../../lib/catalog";
 import { batches, collect } from "../../../lib/feeds";
 import { publish, result } from "../../../lib/storage";
@@ -11,15 +11,25 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const day = p.get("day") || yesterday();
   if (!daySchema.safeParse(day).success) return result({ error: "日期无效" }, 400);
+  if (p.has("archive")) {
+    const i = Number(p.get("archive")),
+      offset = Number(p.get("offset") || 0);
+    if (!Number.isInteger(i) || !archives[i] || !Number.isSafeInteger(offset) || offset < 0)
+      return result({ error: "作者或页码无效" }, 400);
+    return result(await backlog(i, offset));
+  }
   if (p.has("lane")) {
     const lane = p.get("lane") || "",
       offset = Number(p.get("offset") || 0);
+    const group = Number(p.get("group") || 0);
+    if (!Number.isSafeInteger(group) || group < 0 || group > 500)
+      return result({ error: "批次无效" }, 400);
     if (!isLane(lane) || !Number.isSafeInteger(offset) || offset < 0 || offset > 5000)
       return result({ error: "检索分组或分页无效" }, 400);
-    return result(await scan(lane, day, offset));
+    return result(await scan(lane, day, offset, group));
   }
   if (!p.has("batch"))
-    return result({ day, discovery, batches, guide, sources, searches: searches(day) });
+    return result({ day, discovery, batches, guide, sources, archives, searches: searches(day) });
   const batch = Number(p.get("batch")),
     offset = Number(p.get("offset") || 0);
   if (
@@ -59,6 +69,15 @@ export async function POST(req: Request) {
       { error: "新闻需填写 section、eventId、evidence、impact、note", keys: weak },
       422,
     );
+  if (new URL(req.url).searchParams.get("books") === "1") {
+    if (
+      parsed.data.day > dayAt(Date.now()) ||
+      !parsed.data.articles.length ||
+      !parsed.data.articles.every((a) => a.kind === "blog" && a.blog)
+    )
+      return result({ error: "独立补录只接收不晚于今天的 AI 技术博客" }, 422);
+    return publish(parsed.data, true);
+  }
   const standalone = new URL(req.url).searchParams.get("studio") === "1";
   if (!allowedEdition(parsed.data, standalone))
     return result(

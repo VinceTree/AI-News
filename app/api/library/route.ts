@@ -1,0 +1,56 @@
+import { env } from "cloudflare:workers";
+import { db, reader, result } from "../../../lib/storage";
+import { digests, profiles } from "../../../lib/books-server";
+import { manualChoice, ownerAccess, ownerWrite, selectBooks } from "../../../lib/library";
+export const dynamic = "force-dynamic";
+const owner = () => (env as unknown as { LIBRARY_OWNER_EMAIL?: string }).LIBRARY_OWNER_EMAIL;
+export async function GET(req: Request) {
+  const p = new URL(req.url).searchParams,
+    uid = reader(req),
+    sql = db();
+  if ((p.get("text")?.length || 0) > 120) return result({ error: "关键词过长" }, 400);
+  const [rows, authors, fav] = await Promise.all([
+    digests(!!p.get("text")),
+    profiles(),
+    uid
+      ? sql
+          .prepare("SELECT article FROM bookmarks WHERE reader=?")
+          .bind(uid)
+          .all<{ article: string }>()
+      : null,
+  ]);
+  const { selected, people, ...summary } = selectBooks(rows, p, authors);
+  const records = selected.length
+    ? (
+        await sql
+          .prepare(
+            "SELECT id,payload FROM articles WHERE id IN (" +
+              selected.map(() => "?").join(",") +
+              ")",
+          )
+          .bind(...selected.map((a) => a.id))
+          .all<{ id: string; payload: string }>()
+      ).results
+    : [];
+  const indexed = new Map(records.map((r) => [r.id, JSON.parse(r.payload)]));
+  const items = selected.map((a) => ({ ...indexed.get(a.id), blog: a.blog, id: a.id, day: a.day }));
+  return result({
+    ...summary,
+    items,
+    people: people.map(({ cursor, ...publicData }) => publicData),
+    canEdit: ownerAccess(req, owner()),
+    logged: !!uid,
+    favorites: fav?.results.map((r) => r.article) || [],
+  });
+}
+export async function POST(req: Request) {
+  if (!ownerWrite(req, owner())) return result({ error: "请用站主账号登录" }, 403);
+  const body = manualChoice.safeParse(await req.json().catch(() => null));
+  if (!body.success) return result({ error: "等级或作者无效" }, 422);
+  const { name, grade } = body.data;
+  const r = await db()
+    .prepare("UPDATE blog_authors SET manual=? WHERE name=?")
+    .bind(grade, name)
+    .run();
+  return r.meta.changes ? result({ name, grade }) : result({ error: "请先补齐作者资料" }, 404);
+}

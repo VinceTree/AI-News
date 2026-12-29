@@ -27,17 +27,17 @@ import {
   sourceLabel,
   platform,
   platforms,
-  skills,
   archived,
   tiers,
   type Article,
   type Edition,
 } from "../lib/daily";
-import { Studio, StudioDetail, StudioDirectory } from "../components/studio";
-import { sources, writers } from "../lib/catalog";
-
-type Tab = "home" | "studio" | "blog" | "news" | "paper" | "saved" | "search";
-type View = {
+import { StudioDetail } from "../components/studio";
+import { Library, blankFilters, type Filters } from "../components/library";
+import type { Catalog } from "../lib/library";
+import { sources } from "../lib/catalog";
+type Tab = "home" | "blog" | "news" | "paper" | "saved" | "search";
+type View = Filters & {
   tab: Tab;
   day: string;
   tier: string;
@@ -46,12 +46,21 @@ type View = {
   topic: string;
   filter: string;
 };
-const empty: View = { tab: "home", day: "", tier: "", q: "", id: "", topic: "", filter: "" };
+const empty: View = {
+  ...blankFilters,
+  tab: "home",
+  day: "",
+  tier: "",
+  q: "",
+  id: "",
+  topic: "",
+  filter: "",
+};
 const nav = {
   home: "日报总览",
   news: "大模型动态",
-  studio: "高手博客",
-  blog: "实战教程",
+  blog: "AI 技术博客",
+
   paper: "前沿科研",
   saved: "我的收藏",
   search: "检索结果",
@@ -227,9 +236,20 @@ function Level({ a }: { a: Article }) {
 function readView(): View {
   const p = new URLSearchParams(location.hash.slice(1));
   const view = { ...empty };
-  for (const k of ["day", "q", "tier", "id", "topic", "filter"] as const) view[k] = p.get(k) || "";
+  for (const k of Object.keys(empty) as (keyof View)[]) if (k !== "tab") view[k] = p.get(k) || "";
   const tab = p.get("tab");
-  if (tab && Object.hasOwn(nav, tab)) view.tab = tab as Tab;
+  if (tab === "studio") {
+    view.tab = "blog";
+    view.pane = "全部文章";
+    view.topic = view.filter || view.topic;
+    view.filter = "";
+  } else if (tab && Object.hasOwn(nav, tab)) view.tab = tab as Tab;
+  if (view.tab === "blog" && view.who && !view.pane) view.pane = "全部文章";
+  if (tab === "blog" && view.filter) {
+    view.pane = view.filter === "常读精选" ? "经典精读" : "全部文章";
+    if (["入门", "进阶", "深入"].includes(view.filter)) view.level = view.filter;
+    view.filter = "";
+  }
   if (view.day && !/^\d{4}-\d\d-\d\d$/.test(view.day)) view.day = "";
   return view;
 }
@@ -241,8 +261,9 @@ function writeView(v: View) {
 
 export default function Home() {
   const [view, setView] = useState<View>(empty);
-  const [data, setData] = useState<Edition | null>(null);
+  const [data, setData] = useState<(Edition & Partial<Catalog>) | null>(null);
   const [loadedMode, setLoadedMode] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [msg, setMsg] = useState("");
@@ -254,35 +275,41 @@ export default function Home() {
   const coverage = useRef<HTMLDialogElement>(null);
   const sequence = useRef(0);
   const { day, tab, tier, id, q, topic, filter } = view;
-  const mode =
-    tab === "search" || tab === "saved" || tab === "blog" || tab === "studio" ? tab : "daily";
+  const mode = tab === "search" || tab === "saved" || tab === "blog" ? tab : "daily";
+  const bookQuery =
+    tab === "blog"
+      ? new URLSearchParams(Object.entries(view).filter(([k, v]) => !!v && k !== "tab")).toString()
+      : "";
+  const scope = mode + bookQuery;
+
   const fetchData = useCallback(
     async (offset = 0) => {
       const serial = ++sequence.current;
-      const p = new URLSearchParams({ offset: String(offset) });
+      const p = new URLSearchParams(bookQuery);
+      p.set("offset", String(offset));
       if (day) p.set("day", day);
-      if (mode === "studio") p.set("studio", "1");
-      if (mode === "blog") p.set("library", "1");
       if (mode === "search") p.set("q", q);
       if (mode === "saved") p.set("saved", "1");
       setLoading(true);
       setProblem("");
       try {
-        const r = await fetch("/api/brief?" + p, { cache: "no-store" });
-        if (!r.ok) throw Error("获取日报失败");
-        const next: Edition = await r.json();
-        if (serial === sequence.current) setLoadedMode(mode);
+        const r = await fetch((mode === "blog" ? "/api/library?" : "/api/brief?") + p, {
+          cache: "no-store",
+        });
+        if (!r.ok) throw Error("加载失败");
+        const next: Edition & Partial<Catalog> = await r.json();
+        if (serial === sequence.current) setLoadedMode(scope);
         if (serial === sequence.current)
           setData((prev) =>
             offset && prev ? { ...next, items: [...prev.items, ...next.items] } : next,
           );
       } catch {
-        if (serial === sequence.current) setProblem("日报暂时无法载入，请检查连接或刷新重试。");
+        if (serial === sequence.current) setProblem("内容暂时无法载入，请检查连接或刷新重试。");
       } finally {
         if (serial === sequence.current) setLoading(false);
       }
     },
-    [day, mode, q],
+    [day, mode, q, bookQuery, scope],
   );
   useEffect(() => {
     const loadURL = () => {
@@ -297,12 +324,7 @@ export default function Home() {
     void fetchData();
   }, [fetchData, bump]);
   useEffect(() => {
-    if (
-      id ||
-      (mode !== "studio" && (day || mode !== "daily")) ||
-      (mode === "studio" && (data?.items.length || 0) > 100)
-    )
-      return;
+    if (id || day || mode !== "daily") return;
     const onFocus = () => {
       if (document.visibilityState === "visible") void fetchData();
     };
@@ -331,10 +353,13 @@ export default function Home() {
   }
   function back() {
     if (history.state?.child) history.back();
-    else go({ ...empty, day, tab: tab === "studio" ? "studio" : "home" });
+    else go({ ...empty, day, tab: tab === "blog" ? "blog" : "home" });
   }
   function navTo(target: Tab) {
-    go({ ...empty, day: target === "studio" ? "" : day, tab: target }, target !== "home");
+    go(
+      { ...empty, day: target === "blog" || tab === "blog" ? "" : day, tab: target },
+      target !== "home",
+    );
   }
   function search(e: FormEvent) {
     e.preventDefault();
@@ -383,10 +408,9 @@ export default function Home() {
     );
   }
   function open(a: Article) {
-    if (a.workshop && tab === "home") go({ ...empty, tab: "studio", id: a.id }, true);
+    if (a.kind === "blog")
+      go(tab === "blog" ? { ...view, id: a.id } : { ...empty, tab: "blog", id: a.id }, true);
     else if (a.kind === "paper") go({ ...empty, day: a.day, tab: "paper", id: a.id }, true);
-    else if (a.kind === "blog" && tab === "home")
-      go({ ...empty, tab: "blog", id: a.id, day: a.day }, true);
     else go({ ...view, day: mode === "daily" ? a.day : day, id: a.id }, true);
   }
   function header(a: Article, full = false) {
@@ -489,7 +513,7 @@ export default function Home() {
           <section className="steps">
             <h3>
               <Sparkles />
-              {a.kind === "blog" ? "跟着做" : "AI 中文图解"}
+              {a.kind === "blog" ? "方法拆解" : "AI 中文图解"}
             </h3>
             {a.steps.map((s, i) => (
               <div key={i}>
@@ -501,7 +525,7 @@ export default function Home() {
             ))}
           </section>
         )}
-        {a.kind === "blog" && (
+        {a.kind === "blog" && a.exercise && (
           <section className="lab">
             <h3>
               <FlaskConical />
@@ -576,33 +600,34 @@ export default function Home() {
     (mode === "daily" && !id ? distinctStories(data?.items || []) : data?.items || []).filter(
       (a) =>
         (tab === "search" || tab === "saved" || a.kind !== "news" || !archived(a.url)) &&
-        (tab === "home" ||
-          tab === "search" ||
-          tab === "saved" ||
-          (tab === "studio" ? !!a.workshop : a.kind === tab && !a.workshop)),
+        (tab === "home" || tab === "search" || tab === "saved" || a.kind === tab),
     ) || [];
   const matches = (a: Article, f: string) =>
-    !f ||
-    (tab === "news"
-      ? sourceLabel(a) === f || a.section === f
-      : tab === "blog"
-        ? f === "常读精选"
-          ? !!a.classicDate
-          : f === "本期新文"
-            ? !a.classicDate && a.day === data?.day
-            : a.skill === f
-        : true);
-  const ranked = shown.filter((a) => (!tier || a.tier === tier) && (!topic || topic === a.topic));
+    !f || tab !== "news" || sourceLabel(a) === f || a.section === f;
+  const ranked =
+    tab === "blog"
+      ? shown
+      : shown.filter((a) => (!tier || a.tier === tier) && (!topic || topic === a.topic));
   const filtered = ranked.filter((a) => matches(a, filter));
-  const books = filtered.filter((a) => a.kind === "blog" && !a.workshop);
+  const books = filtered
+    .filter((a) => a.kind === "blog" && a.blog?.validity !== "已被替代")
+    .sort((a, b) => (b.blog?.quality || 0) - (a.blog?.quality || 0));
   const topics = Array.from(new Set(shown.map((a) => a.topic)));
   const selected = filtered.find((a) => a.id === id) || (tab === "paper" ? filtered[0] : null);
   const reading = tab === "paper";
-  const cases = shown.filter((a) => !!a.workshop);
+
   const full = !!id && !reading && !!selected;
   // Follow old article links even when the library or saved list spans several pages.
   useEffect(() => {
-    if (id && data?.hasMore && !selected && !loading && !problem && mode !== "daily")
+    if (
+      id &&
+      data?.hasMore &&
+      !selected &&
+      !loading &&
+      !problem &&
+      mode !== "daily" &&
+      mode !== "blog"
+    )
       void fetchData(data.items.length);
   }, [id, data, selected, loading, problem, mode, fetchData]);
   const cov = data?.coverage;
@@ -620,7 +645,7 @@ export default function Home() {
             知新 <strong>AI</strong>
           </button>
           <nav aria-label="主要栏目">
-            {(["home", "news", "paper", "studio", "blog"] as Tab[]).map((k) => (
+            {(["home", "news", "paper", "blog"] as Tab[]).map((k) => (
               <button
                 key={k}
                 aria-current={tab === k ? "page" : undefined}
@@ -650,7 +675,7 @@ export default function Home() {
               <Bookmark />
               收藏{data?.favorites.length ? " " + data.favorites.length : ""}
             </button>
-            {tab !== "studio" && (
+            {tab !== "blog" && (
               <label className="dates">
                 <CalendarDays />
                 <span>{data ? dayString(data.day) : "历史日报"}</span>
@@ -695,10 +720,10 @@ export default function Home() {
             </button>
           </form>
         )}
-        {(full || reading || tab === "search" || tab === "saved") && (
+        {(full || (tab === "blog" && id) || reading || tab === "search" || tab === "saved") && (
           <button className="back" onClick={back}>
             <ArrowLeft />
-            返回{history.state?.child ? "上页" : tab === "studio" ? "高手博客" : "日报总览"}
+            返回{history.state?.child ? "上页" : tab === "blog" ? "AI 技术博客" : "日报总览"}
           </button>
         )}
         {problem ? (
@@ -709,15 +734,27 @@ export default function Home() {
               重新载入
             </button>
           </div>
-        ) : !data ||
-          (loadedMode !== mode && [loadedMode, mode].includes("studio")) ||
-          (loading && !id && !data.items.length) ? (
+        ) : !data || loadedMode !== scope || (loading && !id && !data.items.length) ? (
           <div className="empty" role="status">
-            {tab === "studio" ? "正在读取高手博客…" : "正在读取日报…"}
+            {tab === "blog" ? "正在读取 AI 技术博客…" : "正在读取日报…"}
           </div>
+        ) : tab === "blog" ? (
+          <Library
+            data={data as Edition & Catalog}
+            view={view}
+            open={open}
+            save={saveBtn}
+            detail={detail}
+            more={() => fetchData(data.items.length)}
+            busy={loading}
+            refresh={() => retry((n) => n + 1)}
+            change={(patch, clear = false) =>
+              go({ ...(clear ? { ...empty, tab: "blog" as const } : view), id: "", ...patch }, true)
+            }
+          />
         ) : (
           <>
-            {!full && tab !== "studio" && (
+            {!full && (
               <div className="bar">
                 <div>
                   <h1>
@@ -739,8 +776,6 @@ export default function Home() {
                         <Clock3 />
                         每天 08:00 北京时间
                       </>
-                    ) : tab === "blog" ? (
-                      <>海外作者与工程团队 · 已载入 {shown.length} 篇</>
                     ) : (
                       <>跨日期 · 已载入 {shown.length} 条</>
                     )}
@@ -785,17 +820,10 @@ export default function Home() {
                 </button>
               </div>
             )}
-            {!full && (tab === "news" || tab === "blog") && (
+            {!full && tab === "news" && (
               <>
-                <div
-                  className="pickers"
-                  role="group"
-                  aria-label={tab === "news" ? "按平台筛选" : "筛选博客"}
-                >
-                  {(tab === "news"
-                    ? ["", ...platforms, "一手资料", "专业媒体"]
-                    : ["", "本期新文", ...skills, "常读精选"]
-                  ).map((f) => (
+                <div className="pickers" role="group" aria-label="按平台筛选">
+                  {["", ...platforms, "一手资料", "专业媒体"].map((f) => (
                     <button
                       key={f}
                       aria-pressed={f === filter}
@@ -807,12 +835,6 @@ export default function Home() {
                       <span>{ranked.filter((a) => matches(a, f)).length}</span>
                     </button>
                   ))}
-                  {tab === "blog" && (
-                    <button className="authorsLink" onClick={() => coverage.current?.showModal()}>
-                      <BookOpen />
-                      作者目录
-                    </button>
-                  )}
                 </div>
                 {tab === "news" && ranked.some((a) => a.section) && (
                   <div className="pickers sections" role="group" aria-label="按事件筛选">
@@ -852,7 +874,7 @@ export default function Home() {
               <section className="pick">
                 <button className="library" onClick={() => navTo("blog")}>
                   <BookOpen />
-                  实战教程{books.length > 0 && <span>{books.length} 篇新文</span>}
+                  AI 技术博客{books.length > 0 && <span>{books.length} 篇新文</span>}
                 </button>
                 {books.length > 0 ? (
                   <button className="pickTitle" onClick={() => open(books[0])}>
@@ -862,34 +884,24 @@ export default function Home() {
                     </small>
                   </button>
                 ) : (
-                  <span>浏览往期教程和常读精选</span>
+                  <span>浏览全球作者的技术分享和经典精读</span>
                 )}
-                <button className="see" onClick={() => navTo("studio")}>
-                  <Sparkles />
-                  高手博客
+                <button
+                  className="see"
+                  onClick={() => go({ ...empty, tab: "blog", pane: "作者库" }, true)}
+                >
+                  作者库
                 </button>
-                <button className="see" onClick={() => navTo("blog")}>
-                  全部教程
+                <button
+                  className="see"
+                  onClick={() => go({ ...empty, tab: "blog", pane: "全部文章" }, true)}
+                >
+                  全部文章
                 </button>
               </section>
             )}
             {full && selected ? (
               detail(selected)
-            ) : tab === "studio" ? (
-              id && !selected ? (
-                <div className="empty">
-                  {data.hasMore || loading ? "正在读取案例…" : "未找到这篇案例"}
-                </div>
-              ) : (
-                <Studio
-                  books={cases}
-                  filter={filter}
-                  open={open}
-                  save={saveBtn}
-                  change={(f) => go({ ...view, filter: f, id: "" }, !!history.state?.child, true)}
-                  authors={() => coverage.current?.showModal()}
-                />
-              )
             ) : !filtered.length ? (
               <div className="empty">
                 <BookOpen />
@@ -928,35 +940,6 @@ export default function Home() {
                   "paper",
                   filtered.filter((a) => a.kind === "paper"),
                 )}
-              </div>
-            ) : tab === "blog" ? (
-              <div className="shelf">
-                {books.map((a) => (
-                  <article key={a.id} className={"book" + (a.classicDate ? " classic" : "")}>
-                    <div className="stripe">
-                      <span>
-                        {a.topic}　/　{a.skill}
-                      </span>
-                      {saveBtn(a)}
-                    </div>
-                    <div className="signature">{a.source}</div>
-                    <button className="title" onClick={() => open(a)}>
-                      {a.title}
-                    </button>
-                    <p>{a.short}</p>
-                    <div className="foot">
-                      <Level a={a} />
-                      <span>
-                        {a.classicDate ? "常读 · " : ""}
-                        {dayString(a.classicDate || a.day)}
-                      </span>
-                      <a href={a.url} target="_blank" rel="noreferrer">
-                        {a.language}原文
-                        <ArrowUpRight />
-                      </a>
-                    </div>
-                  </article>
-                ))}
               </div>
             ) : reading && selected ? (
               <div className="split">
@@ -1025,43 +1008,31 @@ export default function Home() {
             )}
             <dialog ref={coverage} className="report">
               <div className="zoomtools">
-                <h2>{tab === "blog" || tab === "studio" ? "作者与专栏" : "来源与核验"}</h2>
+                <h2>来源与核验</h2>
                 <button aria-label="关闭来源" onClick={() => coverage.current?.close()}>
                   <X />
                 </button>
               </div>
-              {tab === "studio" ? (
-                <StudioDirectory books={cases} />
-              ) : (
+              <p>
+                {data.day} · {cov?.web ? "已进行补充搜索" : "未确认补充搜索"}
+              </p>
+              <p>{cov?.note || "暂无核查记录。"}</p>
+              <h3>已检查</h3>
+              <p>{cov?.checked.join("、") || "暂无记录"}</p>
+              {cov?.failed.length ? (
                 <>
-                  {tab !== "blog" ? (
-                    <>
-                      <p>
-                        {data.day} · {cov?.web ? "已进行补充搜索" : "未确认补充搜索"}
-                      </p>
-                      <p>{cov?.note || "暂无核查记录。"}</p>
-                      <h3>已检查</h3>
-                      <p>{cov?.checked.join("、") || "暂无记录"}</p>
-                      {cov?.failed.length ? (
-                        <>
-                          <h3>未能完整读取</h3>
-                          <p>{cov.failed.join("、")}</p>
-                        </>
-                      ) : null}
-                      <h3>固定来源目录</h3>
-                    </>
-                  ) : (
-                    <p>优先追踪个人作者的实践记录、工程案例和分步教程。点击名称前往作者主页。</p>
-                  )}
-                  <div className="sourcegrid">
-                    {(tab === "blog" ? writers : sources).map(([source, url]) => (
-                      <a key={source} href={url} target="_blank" rel="noreferrer">
-                        {source}
-                      </a>
-                    ))}
-                  </div>
+                  <h3>未能完整读取</h3>
+                  <p>{cov.failed.join("、")}</p>
                 </>
-              )}
+              ) : null}
+              <h3>固定来源目录</h3>
+              <div className="sourcegrid">
+                {sources.map(([source, url]) => (
+                  <a key={source} href={url} target="_blank" rel="noreferrer">
+                    {source}
+                  </a>
+                ))}
+              </div>
             </dialog>
           </>
         )}

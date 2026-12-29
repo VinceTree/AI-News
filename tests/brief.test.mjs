@@ -395,3 +395,200 @@ test("作者主页按日期和署名文章入口采集，改版时暴露缺口",
     "我用 Codex 做视频的全流程",
   );
 });
+
+import {
+  ownerWrite,
+  ownerAccess,
+  rating,
+  weight,
+  selectBooks,
+  profile,
+  blogOf,
+} from "../lib/library.ts";
+import { decay } from "../lib/daily.ts";
+const sample = {
+  kind: "blog",
+  id: "2026-01-02:alpha",
+  key: "alpha",
+  day: "2026-01-02",
+  source: "A",
+  title: "文章标题",
+  original: "Test article",
+  topic: "系统",
+  short: "简述",
+  summary: "摘要",
+  basis: "原文",
+  language: "英语",
+  tier: "关注",
+  skill: "入门",
+  url: "https://example.org/blog/topic",
+  links: [],
+  steps: [],
+  blog: {
+    by: ["A", "贝塔"],
+    subjects: ["系统"],
+    type: "api",
+    quality: 86,
+    format: "索引",
+    reason: "有可验证的成果",
+  },
+};
+const p1 = {
+  ...profile.parse({
+    name: "B",
+    roles: ["工程师"],
+    aliases: ["贝塔"],
+    fields: ["系统"],
+    home: "https://example.org",
+    bio: "介绍技术实测",
+    reason: "实测对照可复核",
+    reviewed: "2026-01-10",
+    rubric: [5, 5, 5, 4, 5],
+  }),
+  manual: "观察",
+};
+test("按作者别名合并并在全库取交集，再分页", () => {
+  const rows = Array.from({ length: 121 }, (_, i) => ({
+    ...sample,
+    id: String(i),
+    blog: { ...sample.blog, by: i === 106 ? ["A", "贝塔"] : ["A"] },
+  }));
+  const result = selectBooks(
+    rows,
+    new URLSearchParams({
+      pane: "全部文章",
+      topic: "系统",
+      who: "B",
+      rank: "观察",
+      role: "工程师",
+      lang: "英语",
+    }),
+    [p1],
+  );
+  assert.equal(result.total, 1);
+  assert.equal(result.selected[0].id, "106");
+  assert.equal(
+    selectBooks(rows, new URLSearchParams({ pane: "全部文章", who: "B", lang: "中文" }), [p1])
+      .total,
+    0,
+  );
+  assert.equal(
+    selectBooks(rows, new URLSearchParams({ pane: "全部文章", offset: 108 }), [p1]).selected.length,
+    13,
+  );
+  assert.equal(selectBooks(rows, new URLSearchParams({ id: "106", topic: "其他" }), [p1]).total, 1);
+  assert.equal(blogOf({ ...sample, blog: undefined, source: "A、B", tags: ["绘画"] }).by[1], "B");
+});
+test("首发与实质修订分离，旧作补录不能进入当日精选", () => {
+  const old = { ...sample, day: "2026-01-18", classicDate: "2026-01-02" };
+  const query = new URLSearchParams({ pane: "每日精选", day: old.day });
+  assert.equal(selectBooks([old], query, [p1]).total, 0);
+  const revision = {
+    date: "2026-01-18",
+    kind: "新实验",
+    change: "增加两个同配置的对照组",
+    proof: "https://example.org/change",
+  };
+  const changed = { ...old, blog: { ...sample.blog, revision } };
+  assert.equal(selectBooks([changed], query, [p1]).total, 1);
+  assert.equal(mergeEntry(changed, old).blog.revision.date, revision.date);
+  assert.equal(
+    entry.safeParse({ ...old, blog: { ...old.blog, revision: { ...revision, kind: "排版" } } })
+      .success,
+    false,
+  );
+  assert.equal(
+    entry.safeParse({ ...old, blog: { ...old.blog, revision: { ...revision, proof: "" } } })
+      .success,
+    false,
+  );
+  assert.equal(
+    entry.safeParse({ ...old, blog: { ...old.blog, validity: "已被替代" } }).success,
+    false,
+  );
+  assert.equal(canonical(sample.url + "/index.html?utm_medium=x"), canonical(sample.url));
+});
+test("不同技术的时间权重依次按 7、14、30、90、365 天折半", () => {
+  assert.deepEqual(Object.values(decay), [7, 14, 30, 90, 365]);
+  for (const [type, n] of Object.entries(decay)) {
+    const a = { ...sample, blog: { ...sample.blog, type } },
+      start = Date.parse(sample.day);
+    const fresh = weight(a, "优质", start);
+    assert.equal(weight(a, "优质", start + n * 86400000), fresh / 2);
+    assert.ok(
+      weight({ ...a, blog: { ...a.blog, validity: "部分过时" } }, "优质", start) < fresh / 2,
+    );
+  }
+});
+test("索引升级精读保留身份，遇到摘要补录不丢失精读", () => {
+  const rich = {
+    ...sample,
+    key: "beta",
+    blog: { ...sample.blog, format: "精读" },
+    steps: Array.from({ length: 3 }, () => ({ title: "手动对照", text: "修改一个变量" })),
+    exercise: "练习",
+    goal: "验收",
+    note: "限制",
+  };
+  assert.ok(entry.safeParse(sample).success);
+  assert.ok(entry.safeParse(rich).success);
+  const merged = mergeEntry(sample, rich);
+  assert.equal(merged.key, sample.key);
+  assert.equal(merged.blog.format, "精读");
+  assert.equal(mergeEntry(merged, sample).steps.length, 3);
+});
+test("自动重评不覆盖手动选择，只有同源站主可写入", () => {
+  assert.deepEqual(rating(p1.rubric, [93], "观察"), {
+    auto: "核心",
+    grade: "观察",
+    manual: "观察",
+  });
+  assert.equal(rating(p1.rubric, [93], null).grade, "核心");
+  assert.equal(rating([1, 1, 1, 1, 1], [12], null).grade, "观察");
+  const url = "https://example.org/api/library",
+    owner = "admin@example.org";
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Library-Action": "rank",
+    Origin: "https://example.org",
+    "oai-authenticated-user-id": "a",
+    "oai-authenticated-user-email": owner,
+  };
+  const ok = new Request(url, { headers });
+  assert.equal(ownerWrite(ok, owner), true);
+  assert.equal(ownerAccess(ok), false);
+  assert.equal(ownerWrite(ok, "someone@example.org"), false);
+  assert.equal(
+    ownerWrite(
+      new Request(url, { headers: { ...headers, Origin: "https://other.example.org" } }),
+      owner,
+    ),
+    false,
+  );
+  assert.equal(ownerWrite(new Request(url), owner), false);
+});
+test("作者源保留时间差异供复核，历史分页可以看到旧作", () => {
+  const xml =
+    '<feed><entry><published>2026-01-03T03:00Z</published><updated>2026-02-03T03:00Z</updated><title>Revision</title><link href="https://example.org/post" /></entry></feed>';
+  assert.equal(candidates(xml, "2026-02-03").records.length, 0);
+  const a = candidates(xml, "2026-02-03", "author").records[0];
+  assert.match(a.dateBasis, /仅更新/);
+  assert.match(a.sourceDate, /01-03/);
+  assert.equal(candidates(xml, "", "archive").records.length, 1);
+  assert.ok(isLane("global"));
+});
+test("作者表迁移保留旧记录，编辑资料时不覆盖手动级别", () => {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(readFileSync("drizzle/0000_perpetual_hannibal_king.sql", "utf8"));
+  sql.exec("INSERT INTO issues(day,updated,coverage) VALUES('2026-01-01','today','{}')");
+  sql.exec(readFileSync("drizzle/0001_absent_johnny_storm.sql", "utf8"));
+  assert.equal(sql.prepare("SELECT count(*) n FROM issues").get().n, 1);
+  sql.exec(
+    "INSERT INTO blog_authors(name,profile,updated,manual) VALUES('a','{}','2026-01-02','核心')",
+  );
+  sql.exec(
+    "INSERT INTO blog_authors(name,profile,updated) VALUES('a','{}','2026-01-03') ON CONFLICT(name) DO UPDATE SET profile=excluded.profile,updated=excluded.updated",
+  );
+  assert.equal(sql.prepare("SELECT manual FROM blog_authors").get().manual, "核心");
+  sql.close();
+});

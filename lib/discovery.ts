@@ -1,5 +1,6 @@
 import { canonical, dayAt } from "./daily";
 import {
+  globalWriters,
   creators,
   projects,
   editorialSources,
@@ -46,6 +47,7 @@ const loaders = [
   "press",
   "social",
   "blog",
+  "global",
   "studio",
   "labs",
   "arxiv",
@@ -53,7 +55,7 @@ const loaders = [
 export const discovery = {
   lanes: loaders,
   request:
-    "GET /api/edition?lane=名称&day=YYYY-MM-DD，next 非空时附 offset。按组选择不同来源，核对原文，再补充 searches。",
+    "GET /api/edition?lane=名称&day=YYYY-MM-DD，next 非空时附 offset。当前组翻完后，nextGroup 非空则传 group=nextGroup，offset 重置为 0。按组选择不同来源，核对原文，再补充 searches。",
   review:
     "review 为 true 只是更新时间、上榜、跨日或待核线索。不能充当首发日期。各来源 error 要补搜，seen 为零应检查来源。",
   policy: "优先核对带模型版本、实测条件、对照或原始记录的线索。排名不构成事实或入选依据。",
@@ -244,7 +246,11 @@ function feedTask(row: string[], day: string, lane: Lane) {
   return async (): Promise<SourceResult> => {
     const xml = await fetchText(url);
     if (!/<(rss|feed|rdf:RDF)\b/i.test(xml)) throw Error("订阅格式异常");
-    const { seen, records } = candidates(xml, day);
+    const { seen, records } = candidates(
+      xml,
+      day,
+      ["blog", "studio", "global"].includes(lane) ? "author" : "daily",
+    );
     return {
       source,
       seen,
@@ -257,8 +263,8 @@ function feedTask(row: string[], day: string, lane: Lane) {
           section:
             lane === "studio"
               ? "高手博客"
-              : lane === "blog"
-                ? "实战博客"
+              : lane === "blog" || lane === "global"
+                ? "AI 技术博客"
                 : lane === "arxiv"
                   ? "论文与研究"
                   : lane === "releases"
@@ -353,7 +359,13 @@ function tasks(lane: Lane, day: string): Job[] {
         return { source: "HF · " + name, seen: rows.length, matches: models(rows, day) };
       },
     ]);
-  const lists = { press: editorialSources, social: socialSources, blog: writers, studio: creators };
+  const lists = {
+    global: globalWriters,
+    press: editorialSources,
+    social: socialSources,
+    blog: writers,
+    studio: creators,
+  };
   const feeds =
     lane === "arxiv"
       ? sources.filter((r) => r[0].startsWith("arXiv "))
@@ -367,8 +379,31 @@ function tasks(lane: Lane, day: string): Job[] {
         : lists[lane];
   return feeds.filter((r) => r[2]).map((r) => [r[0], feedTask(r, day, lane)]);
 }
-export async function scan(lane: Lane, day: string, offset: number) {
-  const queue = tasks(lane, day),
+export const archives = [...writers, ...globalWriters, ...creators].filter((r) => r[2]);
+export async function backlog(i: number, offset: number) {
+  const [name, home, feed] = archives[i];
+  try {
+    const xml = await fetchText(feed);
+    if (!/<(rss|feed|rdf:RDF)\b/i.test(xml)) throw Error("订阅格式异常");
+    const { seen, records } = candidates(xml, "", "archive");
+    records.sort((a, b) => Date.parse(b.sourceDate) - Date.parse(a.sourceDate));
+    return {
+      name,
+      home,
+      seen,
+      total: records.length,
+      records: records.slice(offset, offset + 20),
+      next: offset + 20 < records.length ? offset + 20 : null,
+      note: "订阅通常只有近期文章，需继续核对作者归档与分页。",
+    };
+  } catch (err) {
+    return gap(name, err);
+  }
+}
+export async function scan(lane: Lane, day: string, offset: number, group = 0) {
+  const all = tasks(lane, day);
+  const batch = ["global", "blog", "studio"].includes(lane) ? 5 : Math.max(all.length, 1);
+  const queue = all.slice(group * batch, (group + 1) * batch),
     results: SourceResult[] = [];
   for (let i = 0; i < queue.length; i += 5) {
     const part = await Promise.all(
@@ -386,6 +421,8 @@ export async function scan(lane: Lane, day: string, offset: number) {
   return {
     day,
     lane,
+    group,
+    nextGroup: (group + 1) * batch < all.length ? group + 1 : null,
     sources: results.map(({ matches, ...rest }) => ({ ...rest, found: matches.length })),
     total: leads.length,
     leads: leads.slice(offset, offset + 30),

@@ -26,3 +26,11 @@ export const bookmarks = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.reader, t.article] })],
 );
+
+// Names are stable byline IDs. A manual choice survives every editorial refresh.
+export const blogAuthors = sqliteTable("blog_authors", {
+  name: text("name").primaryKey(),
+  profile: text("profile").notNull(),
+  manual: text("manual"),
+  updated: text("updated").notNull(),
+});

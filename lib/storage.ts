@@ -77,7 +77,7 @@ export async function load(req: Request): Promise<Edition> {
             .bind(q, offset)
         : sql
             .prepare(
-              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL AND json_extract(payload,'$.workshop') IS NULL ORDER BY id",
+              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL ORDER BY id",
             )
             .bind(day);
   const rows = (await query.all<{ id: string; day: string; payload: string }>()).results;
@@ -114,13 +114,25 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
   if (articles.some((a) => a.kind === "blog")) {
     const past = await sql
       .prepare(
-        "SELECT json_extract(payload,'$.url') url FROM articles WHERE day<>? AND json_extract(payload,'$.kind')='blog'",
+        "SELECT id,json_extract(payload,'$.url') url FROM articles WHERE day<>? AND json_extract(payload,'$.kind')='blog'",
       )
       .bind(day)
-      .all<{ url: string }>();
-    const seen = new Set(past.results.map((row) => canonical(row.url)));
-    const duplicate = articles.find((a) => a.kind === "blog" && seen.has(canonical(a.url)));
-    if (duplicate) return result({ error: "该博客已在其他期收录", key: duplicate.key }, 409);
+      .all<{ id: string; url: string }>();
+    const targets = new Set(articles.filter((a) => a.kind === "blog").map((a) => canonical(a.url)));
+    const matches = past.results.filter((r) => targets.has(canonical(r.url)));
+    if (matches.length) {
+      const others = await sql
+        .prepare(
+          "SELECT id,payload FROM articles WHERE id IN (" + matches.map(() => "?").join(",") + ")",
+        )
+        .bind(...matches.map((r) => r.id))
+        .all<{ id: string; payload: string }>();
+      existing.push(...others.results);
+      for (const r of matches) {
+        urls.set(canonical(r.url), r.id);
+        keys.set(r.id, canonical(r.url));
+      }
+    }
   }
   // One durable article ID per event and day, including later reporting.
   const byId = new Map(existing.map((r) => [r.id, JSON.parse(r.payload) as Entry]));
@@ -155,6 +167,15 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
       return result({ error: "事件编号、来源或栏目冲突，请核对", id }, 409);
     if (incoming.eventId) events.set(incoming.eventId, id);
     const merged = mergeEntry(previous, incoming);
+    if (previous?.kind === "blog") {
+      merged.classicDate = previous.classicDate;
+      merged.time = previous.time;
+      if (
+        merged.blog?.revision &&
+        merged.blog.revision.date <= (previous.classicDate || id.slice(0, 10))
+      )
+        return result({ error: "修订日期需晚于首发", id }, 422);
+    }
     pending.set(id, merged);
     urls.set(url, id);
     keys.set(id, canonical(merged.url));
@@ -176,6 +197,11 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
       ...a.links.flatMap((l) => [l.name, l.contribution]),
       platform(a.url),
       a.kind === "blog" ? "博客 blog" : null,
+      ...(a.blog?.by || []),
+      ...(a.blog?.subjects || []),
+      a.blog?.reason,
+      a.blog?.revision?.change,
+      a.blog?.validity,
       a.language,
       ...(a.workshop
         ? [
@@ -201,7 +227,7 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
         .prepare(
           "INSERT INTO articles(id,day,payload,lookup) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,lookup=excluded.lookup",
         )
-        .bind(id, day, JSON.stringify(a), lookup),
+        .bind(id, id.slice(0, 10), JSON.stringify(a), lookup),
     );
     written.add(id);
   }
@@ -210,6 +236,6 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
     day,
     updated,
     written: [...written],
-    total: new Set([...byId.keys(), ...written]).size,
+    total: new Set([...byId.keys(), ...written].filter((k) => k.startsWith(day + ":"))).size,
   });
 }

@@ -1,0 +1,666 @@
+.libraryPage {
+  padding: 10px 0 60px;
+}
+.libTop,
+.libTabs,
+.libTabs button,
+.libSearch,
+.storyMeta,
+.storyFoot,
+.authorTop,
+.writtenBy,
+.readerInfo,
+.libFilters,
+.libSelect,
+.extras summary,
+.extras > div,
+.choices,
+.topicLinks,
+.projectLinks,
+.libAside > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.libTop,
+.libAside > div:first-child {
+  justify-content: space-between;
+}
+.libTop p,
+.libraryPage small,
+.libraryPage time,
+.readerInfo small,
+.resultSize,
+.howOrder,
+.ranking,
+.personPage p,
+.loginRank {
+  font-size: 14px;
+  color: var(--muted);
+}
+.libTop p {
+  margin-top: 5px;
+}
+.libSearch {
+  width: min(354px, 100%);
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--muted);
+  gap: 8px;
+}
+.libSearch:focus-within {
+  border-color: var(--blue);
+}
+.libSearch input {
+  padding: 0;
+  border: none;
+  outline: none;
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  color: var(--ink);
+  background: none;
+}
+.libSearch button,
+.libAside > div:first-child button,
+.clearFilters {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--blue);
+}
+.libTabs {
+  margin-top: 18px;
+  border-bottom: 1px solid var(--line);
+  gap: clamp(20px, 3vw, 46px);
+}
+.libTabs button {
+  padding: 14px 0 13px;
+  color: var(--muted);
+  font-weight: 550;
+  border-bottom: 3px solid transparent;
+  gap: 7px;
+}
+.libTabs button[aria-pressed="true"],
+.libTabs button:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+  font-weight: 670;
+}
+.libFilters {
+  margin: 20px 0;
+  gap: 10px;
+  font-size: 14px;
+}
+.libSelect,
+.extras summary {
+  position: relative;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.libSelect select {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 7px 32px 7px 12px;
+  cursor: pointer;
+  max-width: 180px;
+  min-width: 98px;
+  font-weight: 540;
+  field-sizing: content;
+}
+.libSelect option {
+  background: var(--paper);
+}
+.libSelect svg:last-child {
+  position: absolute;
+  right: 9px;
+  width: 15px;
+  pointer-events: none;
+}
+.libSelect.dailyDate {
+  border: none;
+  color: var(--blue);
+  background: var(--tint);
+}
+.dailyDate svg:first-child {
+  margin-left: 10px;
+  width: 16px;
+}
+.dailyDate select {
+  padding-left: 7px;
+  font-weight: 600;
+}
+.extras {
+  display: contents;
+}
+.extras summary {
+  cursor: pointer;
+  gap: 7px;
+  padding: 7px 12px;
+  list-style: none;
+}
+.extras summary::-webkit-details-marker {
+  display: none;
+}
+.extras summary svg {
+  width: 16px;
+}
+.extras[open] summary {
+  background: var(--tint);
+  color: var(--blue);
+}
+.extras > div {
+  order: 10;
+  width: 100%;
+  gap: 10px;
+}
+.resultSize {
+  margin-left: auto;
+}
+.libColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 278px;
+  gap: 34px;
+}
+.libAside {
+  border-left: 1px solid var(--line);
+  padding: 0 0 0 24px;
+  align-self: start;
+}
+.libAside > div:first-child {
+  margin: 4px 0 10px;
+}
+.libAside > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 12px 0;
+}
+.libAside small,
+.authorTop small {
+  display: block;
+  font-size: 13px;
+}
+.libAside > h3 {
+  margin: 18px 0 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.topicLinks {
+  gap: 8px;
+}
+.topicLinks button {
+  font-size: 14px;
+  background: var(--panel);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.libAside svg,
+.storyFoot svg,
+.libraryPage a svg,
+.readerInfo svg {
+  width: 16px;
+}
+.portrait {
+  font:
+    600 14px/1 Arial,
+    sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  color: white;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.writerName .portrait {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+.storyGrid,
+.authorGrid,
+.topicGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.libColumns .storyGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.libStory,
+.authorCard,
+.topicGrid button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 21px 22px;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+  min-width: 0;
+}
+.libStory:hover,
+.authorCard:hover,
+.topicGrid button:hover {
+  border-color: #84a2eb;
+  box-shadow: 0 6px 18px #153b8910;
+}
+.libStory > p,
+.authorCard p {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.storyMeta,
+.storyFoot {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 9px;
+}
+.storyMeta strong,
+.fields {
+  color: var(--blue);
+}
+.storyMeta .save,
+.storyFoot > a,
+.storyFoot > button {
+  margin-left: auto;
+}
+.storyMeta .save {
+  padding: 3px;
+}
+.storyFoot {
+  margin-top: auto;
+  padding-top: 8px;
+  gap: 10px;
+}
+.storyFoot a {
+  gap: 3px;
+}
+.storyFoot time {
+  font-size: 12px;
+}
+.storyTitle {
+  font-size: clamp(18px, 1.55vw, 21px);
+  font-weight: 680;
+  line-height: 1.48;
+  justify-content: flex-start;
+  text-wrap: pretty;
+}
+.writtenBy {
+  color: var(--ink);
+  gap: 10px;
+}
+.writerName {
+  font-weight: 580;
+  font-size: 14px;
+}
+.leadStory {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+  background: linear-gradient(113deg, #122956 0%, #183e92 61%, #2056c4 100%);
+  padding: 24px 30px;
+  border-radius: 16px;
+  color: white;
+}
+.leadStory .storyTitle {
+  font-size: clamp(23px, 2vw, 28px);
+  width: 72%;
+}
+.leadStory > p {
+  max-width: 68%;
+  color: #e2ebff;
+  line-height: 1.8;
+  font-size: 15px;
+}
+.leadStory .storyMeta strong {
+  color: #9ef1df;
+}
+.leadStory .storyMeta,
+.leadStory .storyFoot time {
+  color: #c8dcff;
+}
+.leadStory button,
+.leadStory .save {
+  color: white;
+}
+.leadStory button:hover,
+.leadStory .save[aria-pressed="true"] {
+  color: #a7fceb;
+}
+.leadStory .writerName .portrait {
+  box-shadow: 0 0 0 1px #ffffff70;
+}
+.leadStory .storyFoot > button {
+  font-size: 14px;
+  font-weight: 600;
+}
+.libraryPage .wavebook {
+  position: absolute;
+  z-index: -1;
+  width: 39%;
+  height: 90%;
+  right: -5%;
+  top: 4%;
+  mask-image: linear-gradient(to right, transparent, #000 36%);
+}
+.authorTop {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.authorTop strong {
+  font-size: 17px;
+}
+.authorTop em {
+  margin-left: auto;
+  color: var(--muted);
+  background: var(--panel);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 550;
+  font-style: normal;
+  font-size: 12px;
+  flex: none;
+}
+.authorTop em[data-grade="核心"] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.authorTop em[data-grade="优质"] {
+  color: var(--teal);
+}
+.authorCard .fields {
+  margin-top: auto;
+  font-size: 13px;
+}
+.authorCard > small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.topicGrid {
+  margin-top: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.topicGrid button {
+  flex-direction: row;
+  align-items: center;
+  padding: 15px;
+  gap: 9px;
+  border-radius: 11px;
+}
+.topicGrid span {
+  display: flex;
+  background: #edf3fd;
+  padding: 7px;
+  border-radius: 9px;
+}
+.topicGrid small {
+  margin-left: auto;
+  flex: none;
+  font-size: 13px;
+}
+.topicGrid button > svg {
+  width: 15px;
+}
+.personPage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 24px;
+  background: var(--panel);
+  margin-top: 24px;
+  border-radius: 15px;
+}
+.personPage p,
+.ranking details,
+.howOrder p {
+  margin: 9px 0;
+}
+.personPage .portrait {
+  height: 56px;
+  width: 56px;
+  font-size: 18px;
+}
+.projectLinks {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.ranking {
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
+}
+.ranking strong,
+.ranking a {
+  color: var(--blue);
+}
+.choices {
+  margin-top: 10px;
+  gap: 8px;
+}
+.choices button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.choices button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.libraryPage summary {
+  cursor: pointer;
+}
+.howOrder {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.readerInfo {
+  max-width: 850px;
+  margin: 0 auto 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.readerInfo p {
+  width: 100%;
+}
+.rev {
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 12px 15px;
+}
+.rev b {
+  color: var(--teal);
+}
+.rev.expired b {
+  color: var(--hot);
+}
+@media (max-width: 1100px) {
+  .topicGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .libColumns {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 20px;
+  }
+  .libAside {
+    padding-left: 16px;
+  }
+  .storyGrid,
+  .authorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 910px) {
+  .libColumns,
+  .personPage {
+    grid-template-columns: 1fr;
+  }
+  .libAside,
+  .ranking {
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .topicGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .libTabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .libSearch {
+    width: 290px;
+  }
+}
+@media (max-width: 690px) {
+  .libraryPage {
+    padding-top: 8px;
+  }
+  .libSearch {
+    width: 100%;
+    padding: 7px 12px;
+  }
+  .libTop p {
+    font-size: 13px;
+  }
+  .libTabs {
+    margin-top: 5px;
+  }
+  .libTabs button {
+    font-size: 14px;
+    padding: 13px 0 10px;
+  }
+  .libTabs svg {
+    display: none;
+  }
+  .libFilters {
+    gap: 7px;
+    margin: 14px 0;
+  }
+  .libFilters .libSelect,
+  .extras summary {
+    font-size: 13px;
+  }
+  .libSelect select {
+    max-width: 148px;
+    min-width: 0;
+    padding: 6px 22px 6px 8px;
+  }
+  .libSelect svg:last-child {
+    right: 5px;
+  }
+  .dailyDate svg:first-child {
+    display: none;
+  }
+  .extras summary {
+    padding: 6px 9px;
+  }
+  .extras > div {
+    gap: 7px;
+  }
+  .resultSize {
+    font-size: 12px;
+  }
+  .libColumns .storyGrid,
+  .storyGrid,
+  .authorGrid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .leadStory,
+  .libStory,
+  .authorCard,
+  .personPage {
+    padding: 16px 17px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+  .leadStory .storyTitle,
+  .leadStory > p {
+    width: 100%;
+    max-width: none;
+  }
+  .leadStory .storyTitle {
+    font-size: 21px;
+  }
+  .leadStory {
+    margin-bottom: 13px;
+  }
+  .libraryPage .wavebook {
+    opacity: 0.19;
+    width: 70%;
+  }
+  .libStory > p,
+  .leadStory > p {
+    font-size: 14px;
+  }
+  .storyFoot {
+    gap: 6px;
+  }
+  .storyFoot > button {
+    white-space: nowrap;
+  }
+  .topicGrid {
+    gap: 8px;
+  }
+  .topicGrid button {
+    padding: 11px 9px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .topicGrid button > svg {
+    display: none;
+  }
+  .topicGrid span {
+    padding: 3px;
+  }
+  .topicGrid span svg {
+    width: 15px;
+  }
+}
+@media (max-width: 380px) {
+  .libTabs button {
+    font-size: 12px;
+  }
+  .topicGrid {
+    grid-template-columns: 1fr;
+  }
+  .storyMeta {
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+@media print {
+  .readerInfo {
+    display: none;
+  }
+}

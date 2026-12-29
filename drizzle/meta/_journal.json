@@ -8,6 +8,13 @@
       "when": 1798472231284,
       "tag": "0000_perpetual_hannibal_king",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798520933163,
+      "tag": "0001_absent_johnny_storm",
+      "breakpoints": true
     }
   ]
 }
