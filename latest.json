@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "day": "2026-12-28",
-  "snapshot": "2026-12-28-52540411870-1",
-  "generatedAt": "2026-12-29T14:23:29.640Z",
+  "snapshot": "2026-12-28-52540963668-1",
+  "generatedAt": "2026-12-29T14:26:26.993Z",
   "stats": {
     "profiles": 67,
     "profilesRead": true,
@@ -11,18 +11,19 @@
     "opmlSeeds": 78,
     "readingSeeds": 216,
     "attempted": 138,
-    "read": 123,
-    "failed": 34,
+    "read": 124,
+    "failed": 38,
     "priorFeedMatches": 21,
     "additionalDaily": 1,
     "unindexedDaily": 6,
     "dynamicFeeds": 11,
     "dayCandidates": 19,
     "review": 3,
-    "feedErrors": 15,
-    "archive": 228,
+    "feedErrors": 14,
+    "rediscovered": 1,
+    "archive": 230,
     "related": 66,
-    "authors": 93,
+    "authors": 94,
     "analyzed": 82,
     "merged": 17
   },
@@ -30,137 +31,137 @@
     {
       "name": "daily-0.json",
       "count": 19,
-      "sha256": "e754b19ff71df5a4c76a64375276c3efd4d2e10e31866c81ce199d223bb53b79"
+      "sha256": "07fd8df9b2a52f3c0b5753fa785eba2065f5b2bb67b8b82b4f1cbc293747e4ba"
     },
     {
       "name": "review-0.json",
       "count": 3,
-      "sha256": "e6b57a0b52172b0007b2c145dda06a2f55d857e6c6d3780220cb120ffc0c5650"
+      "sha256": "82a387a6f55df7488e932c9040dcea48e111e436f4d3830a63f878f7ba225c9f"
     },
     {
       "name": "related-0.json",
       "count": 24,
-      "sha256": "2f5da975284acb4132f6c727f934fb266a51d8f399478105a5a99801533c35c1"
+      "sha256": "4c54eaf0435a0d63b76ca7fb4a6780036a38e974ab725c470ee3e68cc9dc0998"
     },
     {
       "name": "related-1.json",
       "count": 24,
-      "sha256": "b156ffaa253df16fea1930d5f2be313bc8b7079e89be68ab7fd19d3c4d0fddae"
+      "sha256": "8bc9655c5f68f881c8b6ad531fbfd68613c58c7a1d004ae55c923849ea596348"
     },
     {
       "name": "related-2.json",
       "count": 18,
-      "sha256": "45b8454d523483e89006a4fe0f19c5e61c7adcd6a08d758380f825898e576495"
+      "sha256": "63ef9c0882bbfa38ba3042e040ff7eb8a1741d0b7e3b1c4b91a4f38b232236e0"
     },
     {
       "name": "history-0.json",
       "count": 24,
-      "sha256": "08aac2539c796dc96a02a74760394cf80122c32a0b2fcd5bff77c139081d6d10"
+      "sha256": "e4faeb2bcf1166cb211efe105d19b535c93e7236d5c7c0e728a972df802d20a0"
     },
     {
       "name": "history-1.json",
       "count": 24,
-      "sha256": "043e7f6886aa6733642fc6402fadb063b911318df2bd55a90d90b64acf768d5c"
+      "sha256": "f52e811b2d9a823e162492d8df6e3dc378e73deed36b214292a1e293daf1e687"
     },
     {
       "name": "history-2.json",
       "count": 24,
-      "sha256": "aca67f046806f69eb9b670bfcbec53d52c4ed56ff59907c8ef4d1a6ca798b8a7"
+      "sha256": "8c3552e37dc1d2022bb3c35f14f167c9334abd4db25a7ce32766c12ceaa9483b"
     },
     {
       "name": "history-3.json",
       "count": 24,
-      "sha256": "c6faf310d3391150844bd01e2352bc6e9204edf6039d5b44c8eca2a1a3c96647"
+      "sha256": "0bd3eadafa20e4a3c4e24b2c30fdeb28d722f2b707f17d83b36437f0535d76c1"
     },
     {
       "name": "history-4.json",
       "count": 24,
-      "sha256": "3743550304d5b48ed30e027fd2f9ce515043a1cafb0525956c7b49259943b3bf"
+      "sha256": "02ccb83411a56ea1f8a0e119bb64783e8015b42f6698f1ee96328a760cffd172"
     },
     {
       "name": "history-5.json",
       "count": 24,
-      "sha256": "79a0b9164ecbaf93f1a63737bb0df7a0fde06bef9e235d54da82eb0fea2ee082"
+      "sha256": "3779dc38edf91b65edaa44b34ef108cc3291444d88eae6a680e08f2a0a0d6b39"
     },
     {
       "name": "history-6.json",
       "count": 24,
-      "sha256": "30e5b008d0faac92046ebfcfcad0226359b0646bed7211a5d058f4213419c24a"
+      "sha256": "3a7b1c500b34f715b09eb980c9fded9053c855f9cc42900fbe8e9c26121eee56"
     },
     {
       "name": "history-7.json",
       "count": 24,
-      "sha256": "d25a3471b794e281fdfe86844b82652da9590a96ea6c6f31be8f9cc2042d2cd4"
+      "sha256": "8383cbcf495f2bb7b6bd83f3009773ff9c8ebd9eda052e25fd9bdac89524406b"
     },
     {
       "name": "history-8.json",
       "count": 24,
-      "sha256": "0f1693b074174a766dc51d693e1b2de0f86dddb50895647bdc6c0f51c9034103"
+      "sha256": "ac71b66870efd94903bdceb18a2c8bfe1c65fce6ab445ed49dd961068a54a0f9"
     },
     {
       "name": "history-9.json",
-      "count": 12,
-      "sha256": "8dae21ee538705b7959978a9f2f164205e191a42b3234d4e38043b8a8d51cc07"
+      "count": 14,
+      "sha256": "8ec9d0a553ee8f543cf42bf21b252599b07e3535e549bbe2f1a785a4c74979af"
     },
     {
       "name": "authors-0.json",
       "count": 24,
-      "sha256": "76e66af2e0e2649ff50a6b7138608f18899bcf4dfc6d7767fa9d220ae74e9e65"
+      "sha256": "060a22ba0ff61faf1bca13f2f357c897ca5304bff1750fa164cec6171b508792"
     },
     {
       "name": "authors-1.json",
       "count": 24,
-      "sha256": "b2dbca1760a5b049a893ecb2f7c49d0fbc94a0deccd0ad6fe95043e4386fb383"
+      "sha256": "90a10b3e65f23185cd0f6b1f0c42510fc78a352488f2d2c5f588e5dc6204f45b"
     },
     {
       "name": "authors-2.json",
       "count": 24,
-      "sha256": "7698bb4411d7fb234450ca3c460d0d50c5769472120e8a7ff9164b1d57f9cdef"
+      "sha256": "1ba84bff7dab847708af26897bf54cac6f1ef5006205e5811a7e2909528f7092"
     },
     {
       "name": "authors-3.json",
-      "count": 21,
-      "sha256": "6d6bfd76e58fce5a0e7c484fb1e1c7606631c01e5b451d3ec4841cc6d036c631"
+      "count": 22,
+      "sha256": "751f93ff4064ba3e9cf1a3508286501176196845828e0635374d6a08029315e4"
     },
     {
       "name": "coverage-0.json",
       "count": 24,
-      "sha256": "a4580c2a03cd0d0f482a88745873d98d1e3653aad994dfb647b20b7c36c3d2be"
+      "sha256": "17a9ff35ebe632e0868f511a2f7be3cac854c9bd06bc49de223810886e01d504"
     },
     {
       "name": "coverage-1.json",
       "count": 24,
-      "sha256": "66e0f6f58f0f64f8177d21b3a444e24151dee731a714c6feb4ba3dd476a42666"
+      "sha256": "79ff3a713edb002624ef65cb999e425392a0a9f50d4fb99cee1257b4a3229805"
     },
     {
       "name": "coverage-2.json",
       "count": 24,
-      "sha256": "57d43e32192a6556fcebfa09328a94ffe75e48d0aa7108f65c94f2cc39ef7c68"
+      "sha256": "33c34e6dc13becc70353dd9c0371662c952045c4ae93295d7064efd6630e2acb"
     },
     {
       "name": "coverage-3.json",
       "count": 24,
-      "sha256": "a72ac24fd48b82aba613053188191b0e5da20a03f44f6db36403d8ff8993ede2"
+      "sha256": "dc9949d07dcd7d8b86e793b090718fb2049df91496fab4cf1eccfe0d66b75156"
     },
     {
       "name": "coverage-4.json",
       "count": 24,
-      "sha256": "8691607b2492de81c0a319e853e0dde9e7b01f9ad13aad5a0b60e4c541ab34d4"
+      "sha256": "6a28a20b81639aed81bd6abf0d4c1812a36fc083ea99053f88347b5b1b5819aa"
     },
     {
       "name": "coverage-5.json",
-      "count": 3,
-      "sha256": "d9f116e37a14d531d58cc054c4dc5ed9322953a616e20ee0d2a52ee07beae9e2"
+      "count": 4,
+      "sha256": "a7c3b1d932771f91e9fa20f85423befd3462bca43dda700ff732b92594e113fd"
     },
     {
       "name": "failures-0.json",
       "count": 24,
-      "sha256": "dd88d78f21eb3c9dd834095accae492a53ab6c2b03484d9f46a3f959596ce160"
+      "sha256": "df455badd83e41d7886f7a79501f7689b10a980114bc3bff724e70abc8cd4ac8"
     },
     {
       "name": "failures-1.json",
-      "count": 10,
-      "sha256": "fb1fb4b5c187694cfa9015cc56130caccd433a43237c41f6be3a3f84287a0863"
+      "count": 14,
+      "sha256": "af5c82d7284a0a0c9f719d20e6f6dcaf2d0cf854c8de66fe88db97d1e2329c68"
     }
   ]
 }
