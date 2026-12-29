@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { writerAllowed } from "../../../lib/writer";
 import { discovery, isLane, scan } from "../../../lib/discovery";
-import { yesterday, daySchema, issue } from "../../../lib/daily";
+import { yesterday, daySchema, issue, allowedEdition } from "../../../lib/daily";
 import { sources, guide, searches } from "../../../lib/catalog";
 import { batches, collect } from "../../../lib/feeds";
 import { publish, result } from "../../../lib/storage";
@@ -33,7 +33,9 @@ export async function GET(req: Request) {
   return result(await collect(batch, day, offset));
 }
 export async function POST(req: Request) {
-  if (!(await writerAllowed(req, (env as unknown as { BRIEF_PROOF_HASH?: string }).BRIEF_PROOF_HASH)))
+  if (
+    !(await writerAllowed(req, (env as unknown as { BRIEF_PROOF_HASH?: string }).BRIEF_PROOF_HASH))
+  )
     return result({ error: "仅接受站点服务写入" }, 403);
   if (!req.headers.get("content-type")?.includes("application/json"))
     return result({ error: "需要 JSON" }, 415);
@@ -53,7 +55,15 @@ export async function POST(req: Request) {
     )
     .map((a) => a.key);
   if (weak.length && !["localhost", "127.0.0.1"].includes(new URL(req.url).hostname))
-    return result({ error: "新闻需填写 section、eventId、evidence、impact、note", keys: weak }, 422);
-  if (parsed.data.day > yesterday()) return result({ error: "只归档已结束的上海自然日" }, 422);
-  return publish(parsed.data);
+    return result(
+      { error: "新闻需填写 section、eventId、evidence、impact、note", keys: weak },
+      422,
+    );
+  const standalone = new URL(req.url).searchParams.get("studio") === "1";
+  if (!allowedEdition(parsed.data, standalone))
+    return result(
+      { error: "常规日报只归档已结束的上海自然日，独立专栏仅接收当日或更早的高手博客" },
+      422,
+    );
+  return publish(parsed.data, standalone);
 }

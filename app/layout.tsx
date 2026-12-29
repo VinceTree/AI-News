@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "知新 AI · 大模型动态、前沿科研与 AI 实战博客",
-  description: "按北京时间整理一手社区动态与前沿论文，阅读海外作者教程、中文图解和练习。",
+  title: "知新 AI · 大模型动态、前沿科研与 AI 高手博客",
+  description:
+    "按北京时间整理一手社区动态与前沿论文，阅读中外创作者的工作流复盘、提示词与实战教程。",
   robots: { index: false, follow: false },
   icons: {
     icon: "/favicon.svg",

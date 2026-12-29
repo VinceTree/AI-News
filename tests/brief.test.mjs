@@ -15,7 +15,8 @@ import {
   order,
   issue,
 } from "../lib/daily.ts";
-import { choose, models, papers, releases } from "../lib/discovery.ts";
+import { allowedEdition } from "../lib/daily.ts";
+import { choose, creatorPage, isLane, models, papers, releases } from "../lib/discovery.ts";
 import { writerAllowed } from "../lib/writer.ts";
 import { candidates } from "../lib/feeds.ts";
 import { searches, socialSources, writers, sources } from "../lib/catalog.ts";
@@ -142,7 +143,13 @@ test("正式发布的优先级高于一般社交帖，低价值转载不进入�
       { ...a, day, id: "official" },
     ) > 0,
   );
-  for (const domain of ["m.ithome.com", "www.douyin.com", "js.news.cn", "36kr.com", "techcrunch.com"]) {
+  for (const domain of [
+    "m.ithome.com",
+    "www.douyin.com",
+    "js.news.cn",
+    "36kr.com",
+    "techcrunch.com",
+  ]) {
     assert.ok(!entry.safeParse({ ...a, url: "https://" + domain + "/story" }).success);
   }
   assert.ok(!sources.some((s) => archived(s[1])));
@@ -180,11 +187,14 @@ test("实战文章须有作者原文、可执行步骤、练习和验收标准�
     !issue.safeParse({ day, coverage: cov, articles: [{ ...post, classicDate: day }] }).success,
   );
   assert.ok(
-    issue.safeParse({ day, coverage: cov, articles: [{ ...post, classicDate: "2024-08-01" }] }).success,
+    issue.safeParse({ day, coverage: cov, articles: [{ ...post, classicDate: "2024-08-01" }] })
+      .success,
   );
   assert.ok(
-    order({ ...post, day, id: "today" }, { ...post, day, classicDate: "2024-08-01", id: "classic" }) <
-      0,
+    order(
+      { ...post, day, id: "today" },
+      { ...post, day, classicDate: "2024-08-01", id: "classic" },
+    ) < 0,
   );
 });
 test("Atom 优先原始发布日期和正文链接，跳过重复视频与仅更新的旧内容", () => {
@@ -215,8 +225,10 @@ test("专业报道须有具体原文和独立来源的增量，演示和求助�
   assert.ok(!entry.safeParse({ ...reported, links, evidence: "社区讨论" }).success);
   assert.ok(!entry.safeParse({ ...reported, links, evidence: "作者演示" }).success);
   assert.ok(
-    !entry.safeParse({ ...reported, links: [{ ...links[0], url: "https://www.theverge.com/test" }] })
-      .success,
+    !entry.safeParse({
+      ...reported,
+      links: [{ ...links[0], url: "https://www.theverge.com/test" }],
+    }).success,
   );
 });
 test("模型权重、论文登榜与版本更正各用各的时间口径", () => {
@@ -318,5 +330,68 @@ test("公开阅读和采编授权相互独立", async () => {
   assert.ok(!(await writerAllowed(req("example.org", auth), "c".repeat(64))));
   assert.ok(
     !(await writerAllowed(req("example.org", { ...auth, origin: "https://example.org" }), digest)),
+  );
+});
+const story = {
+  ...a,
+  kind: "blog",
+  skill: "深入",
+  language: "中文",
+  original: "我的短片工作流",
+  exercise: "剪一条样片",
+  goal: "给同伴试播",
+  note: "模型不能证明事实",
+  steps: ["粗剪", "分镜", "样片"].map((title) => ({ title, text: "核实" })),
+  workshop: {
+    tags: ["影音创作", "Prompt 分享"],
+    tools: ["Codex"],
+    input: "口播",
+    output: "视频",
+    prompts: [{ title: "审片", text: "按时间段列出修改" }],
+    checks: ["核对时长", "核对画面"],
+  },
+};
+test("高手博客必须包含可复用模板、明确边界和至少三步实践", () => {
+  assert.ok(entry.safeParse(story).success);
+  for (const item of [
+    { ...story, note: undefined },
+    { ...story, skill: "入门" },
+    { ...story, steps: story.steps.slice(1) },
+    { ...story, kind: "news" },
+    { ...story, workshop: { ...story.workshop, prompts: [] } },
+    { ...story, workshop: { ...story.workshop, checks: ["过一遍"] } },
+  ])
+    assert.equal(entry.safeParse(item).success, false);
+  const base = entry.parse(story);
+  assert.deepEqual(mergeEntry(base, { ...base, workshop: undefined }), base);
+});
+test("高手博客可以独立发布，不能借此提前发未来文章或普通日报", () => {
+  const now = Date.parse("2026-12-28T16:01:00Z");
+  const body = { day: "2026-12-29", articles: [story] };
+  assert.equal(allowedEdition(body, true, now), true);
+  assert.equal(allowedEdition(body, false, now), false);
+  assert.equal(allowedEdition({ ...body, articles: [story, a] }, true, now), false);
+  assert.equal(allowedEdition({ ...body, day: "2026-12-30" }, true, now), false);
+  assert.equal(allowedEdition({ ...body, day: "2026-12-28" }, false, now), true);
+});
+test("作者主页按日期和署名文章入口采集，改版时暴露缺口", () => {
+  assert.equal(isLane("studio"), true);
+  assert.ok(
+    searches(day).studio.some((q) => q.includes("卡兹克") && q.includes("after:2026-12-26")),
+  );
+  const card =
+    '<div class="post--card color"><h2 class="post--card__title"><a href="https://www.woshipm.com/ai/123.html">视频实战</a></h2><time>2026-12-27</time></div>';
+  const result = creatorPage(card + card.replace(day, "2026-12-26"), day);
+  assert.equal(result.seen, 2);
+  assert.equal(result.matches.length, 1);
+  assert.equal(result.matches[0].source, "数字生命卡兹克");
+  assert.ok(creatorPage("<html/>", day).error);
+  const item = { source: "作者", section: "高手博客", snippet: "", review: false };
+  assert.equal(
+    choose([
+      { ...item, title: "趋势洞察", url: "https://example.org/a" },
+      { ...item, title: "我用 Codex 做视频的全流程", url: "https://example.org/b" },
+    ])[0].title,
+    "我用 Codex 做视频的全流程",
   );
 });

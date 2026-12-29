@@ -50,6 +50,18 @@ export const socialSources = [
   ]),
   ["YouTube · AI Engineer", "https://www.youtube.com/@aiDotEngineer"],
 ];
+export const creators = [
+  ["数字生命卡兹克", "https://www.woshipm.com/u/1683085"],
+  ["王若风", "https://wangruofeng007.com/", "https://wangruofeng007.com/rss.xml"],
+  ["Ploto", "https://ploto.me/", "https://ploto.me/feed.xml"],
+  ["宝玉的分享", "https://baoyu.io/", "https://s.baoyu.io/feed.xml"],
+  ["BMPI", "https://www.bmpi.dev/", "https://www.bmpi.dev/index.xml"],
+  ["grapeot", "https://yage.ai/", "https://yage.ai/feeds/rss.xml"],
+  ["李佳芮", "https://rui.juzi.bot/", "https://rui.juzi.bot/feed.xml"],
+  ["Miles Ma", "https://immilesma.com/", "https://immilesma.com/feed.xml"],
+  ["Grtsinry43", "https://blog.grtsinry43.com/", "https://blog.grtsinry43.com/feed"],
+  ["Ediaewu", "https://www.ediaewu.cn/", "https://www.ediaewu.cn/feed.xml"],
+];
 export const writers = [
   ["Simon Willison", "https://simonwillison.net/", "https://simonwillison.net/atom/entries/"],
   ["Flavio Copes", "https://flaviocopes.com/", "https://flaviocopes.com/rss.xml"],
@@ -159,7 +171,8 @@ export function searches(day: string) {
     X: "site:x.com inurl:status (LLM OR release OR open weights OR AI agents)" + scope,
     Reddit: "site:reddit.com inurl:comments (model OR LLM OR agents OR inference)" + scope,
     Facebook:
-      "site:facebook.com (inurl:posts OR inurl:videos OR inurl:reel) (AI OR LLM OR research)" + scope,
+      "site:facebook.com (inurl:posts OR inurl:videos OR inurl:reel) (AI OR LLM OR research)" +
+      scope,
     YouTube:
       "site:youtube.com/watch (LLM OR agent OR multimodal OR model) (demo OR tutorial OR benchmark)" +
       scope,
@@ -197,6 +210,14 @@ export function searches(day: string) {
       "再查独立实测、反例、消融、复现与采访。重印同一通讯社稿件只计一个来源。付费墙、搜索摘要和聚合页只作线索。",
       "对跨日候选回看此前七天。未发现新证据只补档，另有实测、文档、正式开放或独家调查时才作为当日后续。",
     ],
+    studio: [
+      '("数字生命卡兹克" OR "宝玉的分享" OR "王若风") (工作流 OR 实测 OR Prompt OR Skill)',
+      "site:mp.weixin.qq.com AI (实操 OR 全流程 OR 踩坑 OR 复盘) (视频 OR 动效 OR 设计 OR 插画)",
+      '("我用" OR "实战复盘") (Claude Code OR Codex OR AI) (原型 OR 自动化 OR 技能 OR 提示词)',
+      '("我的工作流" OR "实操") AI (知识库 OR 笔记 OR 数据分析 OR 文献 OR 科研 OR 表格)',
+      '("how I built" OR "my workflow") AI (editing OR animation OR design OR notes OR research) lessons',
+      'site:substack.com/p ("my workflow" OR "lessons learned") AI (skills OR prompts OR automation)',
+    ].map((q) => q + scope),
     blog: [
       "AI workflow tutorial how I built with LLM example",
       "site:substack.com/p agents tutorial step by step",
@@ -213,6 +234,7 @@ export function searches(day: string) {
   };
 }
 export const sources = [
+  ...creators,
   ...editorialSources,
   ...projects.map((p) => [
     p,
@@ -259,9 +281,22 @@ export const sources = [
   ["CMU", "https://www.cs.cmu.edu/news"],
   ["清华大学", "https://www.tsinghua.edu.cn/"],
   ["北京大学", "https://news.pku.edu.cn/"],
-  ...["cs.AI", "cs.CL", "cs.LG", "cs.CV", "cs.RO", "cs.MA", "cs.SD", "cs.IR", "stat.ML", "eess.AS"].map(
-    (k) => ["arXiv " + k, "https://arxiv.org/list/" + k + "/new", "https://rss.arxiv.org/rss/" + k],
-  ),
+  ...[
+    "cs.AI",
+    "cs.CL",
+    "cs.LG",
+    "cs.CV",
+    "cs.RO",
+    "cs.MA",
+    "cs.SD",
+    "cs.IR",
+    "stat.ML",
+    "eess.AS",
+  ].map((k) => [
+    "arXiv " + k,
+    "https://arxiv.org/list/" + k + "/new",
+    "https://rss.arxiv.org/rss/" + k,
+  ]),
 ];
 
 export const guide = {
@@ -271,6 +306,8 @@ export const guide = {
     "每个栏目单独找料。先查 discovery 的各组和固定订阅，再逐组执行 searches 中英检索，按 followUp 从线索回查原件。不能只查社交平台。重大发布找模型卡、权重、许可与部署条件；更新与性能找相同预算下的基线、版本、硬件、提升和代价；社区与开源找关键提交、开发者原帖和独立复现；行业动态找原创采访、官方文件和已确认变化；论文优先有反例、消融与可复验证据的工作，另查所有方向；博客单独选。",
     "X 看团队首发，Reddit 看实机数据和反例，YouTube 看实测过程与时间点，Facebook 看公开团队与社区演示。专业媒体用于挖掘独家事实、采访和对照，注明具体增量并附原始材料。不把站点首页、匿名传言、付费墙外猜测、搬运或抖音作为证据。不得拿教程、求助、产品清单和纯观点充当重大发布。平台无高质量内容可为空。",
     "按事件合并证据。每条 news 填 section、evidence、eventId、impact、note 和各链接的 contribution。必读须有直接原件、关键变化、具体影响和可核对的数据或实质能力，演示和讨论降级。分清团队自测、独立复测和媒体复述。用同一事件的稳定 eventId 和原有 key/url 更新，新增网站只放进 links。分开记录首次公开、提交、更正、榜单和报道时间，资料仅显示 updated/上榜时不能据此判定首发。后续设置 priorDay，写清新增事实。给 coverage.overview 写一到两句有证据的跨栏目观察，不造趋势。",
+    "高手博客单独查 studio、blog 两组和 searches.studio，每天查数字生命卡兹克的作者页与公开公众号、其他中英文作者和名单外独立博客。只选亲历案例，能还原原料、成品、工具分工、关键决策、失败修正和验收。看完全文，优先原创，链接到具体文章，写自己的中文解读和可复制模板，不搬运全文、原图、宣传或阅读量。普通教程仍走 blog。核查 /api/brief?studio=1 和 /api/brief?library=1 两库及分页，翻译或转载去重。不设条数上限，分批写全符合条件的作品。新文按原始发表日，补档填 classicDate，不将旧文当新作。没有合格文章可空，coverage 记录检查和失败。",
+    "高手博客使用 kind=blog，仍需博客全部字段，skill 选进阶或深入，original 填原题、note 写实际限制、steps 至少三步，每步写操作和取舍。加 workshop 对象，按下方 workshop 字段说明填所有子项。普通博客不填 workshop。专栏与日报可共用一次常规 POST。读回 ?studio=1 检查。",
     "blog 独立查海外个人创作者、工程博客和实战专栏，优先英语作者。每天查固定源并扩搜名单外教程，选能照着做且有具体输入、步骤和结果的文章。排除新闻转述、纯工具榜、广告和不可读付费内容。用作者名填 source、直达文章链接填 url。写明适用场景和局限，提供至少两步中文实操指引、原创小练习及可检验的结果。练习须区别于作者实测。只收当日新文，先查 /api/brief?library=1 防止重复，不填 classicDate。作者日期缺时区如实写 basis。",
     "news 收录大模型发布、价格、独立评测、开源、产品、芯片及重大科研突破；paper 覆盖全 AI 学科，含多模态、世界模型、机器人、生成、强化学习、架构、系统、科学研究等。避免被单一领域垄断，不能以媒体报道或热度作为论文入选前提。",
     "查看官网、模型卡、代码和论文。以实质进展首次公开的时间换算上海日期。仅有当地日期时 basis 写明按来源日。旧闻转载、跨类别论文去重，同一事件各家合并到 links。迟到的报道回填原日。研究区与新闻区各自评估重要性，区分作者自评、独立证据与局限性。勿编造链接、时间、数值或为凑数放入旧闻。",
@@ -278,6 +315,21 @@ export const guide = {
     "GET /api/edition?lane=名称&day=YYYY-MM-DD 按 discovery.lanes 读取所有分组和分页。旧 batch 接口仅兼容，无需重复取。检查无法解析或内容为空的源，未访问的源不可列入 checked。另做全网搜索。先 GET /api/brief?day=YYYY-MM-DD 查已有条目，复用相同 key 并保留其来源。网络不全时也要如实记录 failed 与 partial。若 web 不可用仍写可验证的部分。",
     "按下面示例向本站 POST /api/edition（application/json、X-Brief-Writer: 1、服务访问）。以 day/key 幂等合并，每次最多 70 条，分批写时最后一次写全体覆盖情况。失败先查返回的字段错误并修复。再 GET /api/brief?day=YYYY-MM-DD，核对日期、条数和标题。严禁发布代码、更改权限或泄露令牌。",
   ],
+  workshop: {
+    tags: [
+      "从影音创作、Skills 攻略、Prompt 分享、编程开发、知识管理、办公自动化、设计绘图、科研学习中选 1 至 4 个",
+    ],
+    tools: ["实际工具或模型名，最多 8 个"],
+    input: "读者要准备的材料",
+    output: "作者产物及可核实结果",
+    prompts: [
+      {
+        title: "用途",
+        text: "本站原创的可替换模板，含输入占位符、任务、约束和可核验输出，1 至 5 个",
+      },
+    ],
+    checks: ["至少 2 个、至多 8 个能操作的验收项", "每项不超过 120 字"],
+  },
   format: {
     day: "YYYY-MM-DD",
     coverage: {
@@ -294,7 +346,8 @@ export const guide = {
         kind: "news、blog 或 paper",
         tier: "必读 或 关注 或 动态",
         section: "news 必填，重大发布、更新与性能、社区与开源、行业动态之一",
-        evidence: "正式发布、版本记录、独立实测、原始文件、研究论文、原创报道、作者演示、社区讨论之一",
+        evidence:
+          "正式发布、版本记录、独立实测、原始文件、研究论文、原创报道、作者演示、社区讨论之一",
         impact: "为何影响读者或技术路线",
         eventId: "当日稳定的英文短标识，小写字母数字和连字符",
         priorDay: "有此前事件时填 YYYY-MM-DD，否则省略",
@@ -309,7 +362,11 @@ export const guide = {
         note: "影响或证据边界",
         cover: "简短的模型名或关键词",
         links: [
-          { name: "具体作者或出处", url: "https://其他来源", contribution: "该来源独有的证据或局限" },
+          {
+            name: "具体作者或出处",
+            url: "https://其他来源",
+            contribution: "该来源独有的证据或局限",
+          },
         ],
         skill: "仅 blog 必填，入门、进阶或深入",
         language: "仅 blog 必填，如英语",

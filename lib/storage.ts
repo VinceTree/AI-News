@@ -33,7 +33,11 @@ export async function load(req: Request): Promise<Edition> {
     target = yesterday();
   const sql = db();
   const dates = (
-    await sql.prepare("SELECT day FROM issues ORDER BY day DESC").all<{ day: string }>()
+    await sql
+      .prepare(
+        "SELECT day FROM issues WHERE json_extract(coverage,'$.studioOnly') IS NULL ORDER BY day DESC",
+      )
+      .all<{ day: string }>()
   ).results.map((r) => r.day);
   const day = p.get("day") || dates[0] || target;
   const meta = await sql
@@ -51,7 +55,8 @@ export async function load(req: Request): Promise<Edition> {
   const q = p.get("q")?.trim().toLowerCase().slice(0, 80);
   const offset = Math.max(0, parseInt(p.get("offset") || "0") || 0);
   const fav = p.get("saved") === "1";
-  const library = p.get("library") === "1";
+  const studio = p.get("studio") === "1";
+  const library = p.get("library") === "1" || studio;
   const query = fav
     ? sql
         .prepare(
@@ -61,7 +66,7 @@ export async function load(req: Request): Promise<Edition> {
     : library
       ? sql
           .prepare(
-            "SELECT id,day,payload FROM articles WHERE json_extract(payload,'$.kind')='blog' ORDER BY json_extract(payload,'$.classicDate') IS NOT NULL, coalesce(json_extract(payload,'$.classicDate'),day) DESC, id LIMIT 101 OFFSET ?",
+            `SELECT id,day,payload FROM articles WHERE json_extract(payload,'$.kind')='blog' AND json_extract(payload,'$.workshop') IS ${studio ? "NOT" : ""} NULL ORDER BY json_extract(payload,'$.classicDate') IS NOT NULL, coalesce(json_extract(payload,'$.classicDate'),day) DESC, id LIMIT 101 OFFSET ?`,
           )
           .bind(offset)
       : q
@@ -72,7 +77,7 @@ export async function load(req: Request): Promise<Edition> {
             .bind(q, offset)
         : sql
             .prepare(
-              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL ORDER BY id",
+              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL AND json_extract(payload,'$.workshop') IS NULL ORDER BY id",
             )
             .bind(day);
   const rows = (await query.all<{ id: string; day: string; payload: string }>()).results;
@@ -94,7 +99,7 @@ export async function load(req: Request): Promise<Edition> {
     target,
   };
 }
-export async function publish(data: z.infer<typeof issue>) {
+export async function publish(data: z.infer<typeof issue>, standalone = false) {
   const { day, articles, coverage } = data;
   const sql = db(),
     updated = new Date().toISOString();
@@ -125,9 +130,15 @@ export async function publish(data: z.infer<typeof issue>) {
   const operations = [
     sql
       .prepare(
-        "INSERT INTO issues(day,updated,coverage) VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET updated=excluded.updated, coverage=excluded.coverage",
+        standalone
+          ? "INSERT INTO issues(day,updated,coverage) VALUES(?,?,?) ON CONFLICT(day) DO NOTHING"
+          : "INSERT INTO issues(day,updated,coverage) VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET updated=excluded.updated, coverage=excluded.coverage",
       )
-      .bind(day, updated, JSON.stringify(coverage)),
+      .bind(
+        day,
+        updated,
+        JSON.stringify(standalone ? { ...coverage, studioOnly: true } : coverage),
+      ),
   ];
   const written = new Set<string>();
   for (const incoming of articles) {
@@ -166,6 +177,17 @@ export async function publish(data: z.infer<typeof issue>) {
       platform(a.url),
       a.kind === "blog" ? "博客 blog" : null,
       a.language,
+      ...(a.workshop
+        ? [
+            "高手博客 工作流",
+            ...a.workshop.tags,
+            ...a.workshop.tools,
+            a.workshop.input,
+            a.workshop.output,
+            ...a.workshop.prompts.flatMap((p) => [p.title, p.text]),
+            ...a.workshop.checks,
+          ]
+        : []),
       a.skill,
       a.exercise,
       a.goal,

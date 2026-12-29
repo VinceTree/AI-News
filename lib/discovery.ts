@@ -1,5 +1,13 @@
 import { canonical, dayAt } from "./daily";
-import { projects, editorialSources, modelTeams, writers, socialSources, sources } from "./catalog";
+import {
+  creators,
+  projects,
+  editorialSources,
+  modelTeams,
+  writers,
+  socialSources,
+  sources,
+} from "./catalog";
 import { candidates } from "./feeds";
 
 export type Lead = {
@@ -31,7 +39,17 @@ const clean = (v: unknown, n = 250) =>
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, n);
-const loaders = ["releases", "models", "papers", "press", "social", "blog", "labs", "arxiv"] as const;
+const loaders = [
+  "releases",
+  "models",
+  "papers",
+  "press",
+  "social",
+  "blog",
+  "studio",
+  "labs",
+  "arxiv",
+] as const;
 export const discovery = {
   lanes: loaders,
   request:
@@ -70,10 +88,23 @@ export function priority(a: Lead) {
     /weights|release|launch|research|available|filing|interview|exclusive|study|开源|权重|首发|实测|官方|发布|独家/i,
     /limitations?|trade.off|fails?|slower|regression|caveat|代价|失败|下降|局限|反例/i,
   ];
+  const creator = a.section === "高手博客";
+  const practical = creator
+    ? [
+        /我用|我是如何|我的|实战|how I|my workflow|复盘|全流程|工作流/i,
+        /prompt|提示词|skill|codex|claude|分镜|自动化|Agent/i,
+        /返工|失误|失败|踩坑|局限|原型|验收|比较|对比|实测|修复|还原|样片|教程|模板/,
+      ].filter((r) => r.test(s)).length *
+        3 -
+      (/趋势洞察|周报|快讯|发布会|榜单|融资/.test(a.title) ? 12 : 0)
+    : 0;
   return (
+    practical +
     signals.filter((r) => r.test(s)).length * 2 -
     Number(a.review) * 3 -
-    (/round.?up|daily digest|top \d+|sponsored|what do you|how do i|日报|合集|盘点|求助/i.test(a.title)
+    (/round.?up|daily digest|top \d+|sponsored|what do you|how do i|日报|合集|盘点|求助/i.test(
+      a.title,
+    )
       ? 6
       : 0)
   );
@@ -95,7 +126,8 @@ export function choose(leads: Lead[]) {
   });
   return sorted
     .sort(
-      (x, y) => Number(x.a.review) - Number(y.a.review) || x.n - y.n || priority(y.a) - priority(x.a),
+      (x, y) =>
+        Number(x.a.review) - Number(y.a.review) || x.n - y.n || priority(y.a) - priority(x.a),
     )
     .map((x) => x.a);
 }
@@ -104,7 +136,11 @@ export function papers(rows: any[], day: string): Lead[] {
     const p = x?.paper,
       id = p?.id,
       date = p?.publishedAt || x?.publishedAt;
-    if (!/^\d{4}\.\d{4,5}(?:v\d+)?$/.test(id || "") || !p?.title || !Number.isFinite(Date.parse(date)))
+    if (
+      !/^\d{4}\.\d{4,5}(?:v\d+)?$/.test(id || "") ||
+      !p?.title ||
+      !Number.isFinite(Date.parse(date))
+    )
       return [];
     const review = dayAt(Date.parse(date)) !== day;
     return [
@@ -212,24 +248,69 @@ function feedTask(row: string[], day: string, lane: Lane) {
     return {
       source,
       seen,
-      matches: records.map((a) => ({
-        ...a,
-        source,
-        review: a.dateBasis.includes("仅更新"),
-        section:
-          lane === "blog"
-            ? "实战博客"
-            : lane === "arxiv"
-              ? "论文与研究"
-              : lane === "releases"
-                ? "社区与开源"
-                : subject(a.title, lane === "social" ? "社区与开源" : "重大发布"),
-      })),
+      matches: records
+        .filter((a) => lane !== "studio" || !a.url.includes("/translations/"))
+        .map((a) => ({
+          ...a,
+          source,
+          review: a.dateBasis.includes("仅更新"),
+          section:
+            lane === "studio"
+              ? "高手博客"
+              : lane === "blog"
+                ? "实战博客"
+                : lane === "arxiv"
+                  ? "论文与研究"
+                  : lane === "releases"
+                    ? "社区与开源"
+                    : subject(a.title, lane === "social" ? "社区与开源" : "重大发布"),
+        })),
     };
   };
 }
+// Public author archive. A site-wide feed would mix this author's work with unrelated posts.
+export function creatorPage(html: string, day: string): SourceResult {
+  const source = creators[0][0];
+  const cards = html.split(/<div\b[^>]*class=['"]post--card\s[^>]*>/i).slice(1);
+  const matches: Lead[] = [];
+  let parsed = 0;
+  for (const card of cards) {
+    const headline = card.match(/<h2\b[^>]*post--card__title[^>]*>([\s\S]*?)<\/h2>/i)?.[1] || "";
+    const url = headline.match(
+      /href=['"](https:\/\/www\.woshipm\.com\/[\w-]+\/\d+\.html)['"]/i,
+    )?.[1];
+    const sourceDate = card.match(/<time\b[^>]*>\s*(\d{4}-\d\d-\d\d)/i)?.[1];
+    const title = clean(headline);
+    if (!url || !title || !sourceDate) continue;
+    parsed++;
+    if (sourceDate !== day) continue;
+    matches.push({
+      source,
+      title,
+      url,
+      sourceDate,
+      snippet: "",
+      dateBasis: "作者发布页日期，回查正文",
+      review: true,
+      section: "高手博客",
+    });
+  }
+  if (!parsed || parsed < cards.length)
+    return {
+      source,
+      seen: parsed,
+      matches,
+      error: "作者页结构变化或部分条目不可读，请补搜署名原文",
+    };
+  return { source, seen: parsed, matches };
+}
 type Job = [string, () => Promise<SourceResult>];
 function tasks(lane: Lane, day: string): Job[] {
+  if (lane === "studio")
+    return creators.map((row) => [
+      row[0],
+      row[2] ? feedTask(row, day, lane) : async () => creatorPage(await fetchText(row[1]), day),
+    ]);
   if (lane === "releases")
     return projects.map((p) => [
       p,
@@ -272,7 +353,7 @@ function tasks(lane: Lane, day: string): Job[] {
         return { source: "HF · " + name, seen: rows.length, matches: models(rows, day) };
       },
     ]);
-  const lists = { press: editorialSources, social: socialSources, blog: writers };
+  const lists = { press: editorialSources, social: socialSources, blog: writers, studio: creators };
   const feeds =
     lane === "arxiv"
       ? sources.filter((r) => r[0].startsWith("arXiv "))

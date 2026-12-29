@@ -26,6 +26,29 @@ export const yesterday = () => dayAt(Date.now() - 86400000);
 export const tiers = ["必读", "关注", "动态"] as const;
 export const platforms = ["X", "Reddit", "Facebook", "YouTube"] as const;
 export const skills = ["入门", "进阶", "深入"] as const;
+export const subjects = [
+  "影音创作",
+  "Skills 攻略",
+  "Prompt 分享",
+  "编程开发",
+  "知识管理",
+  "办公自动化",
+  "设计绘图",
+  "科研学习",
+] as const;
+const workshop = z
+  .object({
+    tags: z.array(z.enum(subjects)).min(1).max(4),
+    tools: z.array(label).min(1).max(8),
+    input: detail,
+    output: detail,
+    prompts: z
+      .array(z.object({ title: label, text: detail }))
+      .min(1)
+      .max(5),
+    checks: z.array(label).min(2).max(8),
+  })
+  .strict();
 const hostOf = (u: URL) => u.hostname.replace(/^(www|m|mobile|old)\./, "");
 export function platform(link: string) {
   let u: URL;
@@ -37,7 +60,10 @@ export function platform(link: string) {
   if (u.protocol !== "https:" || u.username || u.password) return null;
   const host = hostOf(u),
     path = u.pathname;
-  if (["x.com", "twitter.com"].includes(host) && /^\/(?:\w+|i\/web)\/status\/\d+(?:\/|$)/.test(path))
+  if (
+    ["x.com", "twitter.com"].includes(host) &&
+    /^\/(?:\w+|i\/web)\/status\/\d+(?:\/|$)/.test(path)
+  )
     return "X";
   if (host === "reddit.com" && /^\/(?:r\/[\w-]+\/)?comments\/[a-z0-9]+(?:\/|$)/i.test(path))
     return "Reddit";
@@ -110,7 +136,11 @@ export function press(link: string) {
 export function sourceLabel(a: Entry) {
   return (
     platform(a.url) ||
-    (archived(a.url) ? "历史转载" : press(a.url) || a.evidence === "原创报道" ? "专业媒体" : "一手资料")
+    (archived(a.url)
+      ? "历史转载"
+      : press(a.url) || a.evidence === "原创报道"
+        ? "专业媒体"
+        : "一手资料")
   );
 }
 export const entry = z
@@ -130,6 +160,7 @@ export const entry = z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{1,89}$/)
       .optional(),
+    workshop: workshop.optional(),
     skill: z.enum(skills).optional(),
     language: label.optional(),
     exercise: detail.optional(),
@@ -211,14 +242,32 @@ export const entry = z
         platform(a.url) ||
         new URL(a.url).pathname === "/")
     )
-      c.addIssue({ code: "custom", message: "博客须有文章直链、难度、语种、至少两步、练习及验收标准" });
+      c.addIssue({
+        code: "custom",
+        message: "博客须有文章直链、难度、语种、至少两步、练习及验收标准",
+      });
+    if (
+      a.workshop &&
+      (a.kind !== "blog" ||
+        a.skill === "入门" ||
+        !a.note ||
+        a.steps.length < 3 ||
+        !a.original?.trim())
+    )
+      c.addIssue({
+        code: "custom",
+        message: "高手博客须有作者原题、进阶或深入难度、至少三步实践和具体局限",
+      });
     if (a.kind !== "blog" && a.classicDate)
       c.addIssue({ code: "custom", message: "仅博客可标记常读条目" });
     if (
       a.kind === "paper" &&
       (!a.original || !a.authors || (!a.figure && !a.fallback) || (a.figure && !a.steps.length))
     )
-      c.addIssue({ code: "custom", message: "论文需附原题、作者、图源和解读；缺图时填写 fallback" });
+      c.addIssue({
+        code: "custom",
+        message: "论文需附原题、作者、图源和解读；缺图时填写 fallback",
+      });
   });
 export const coverage = z.object({
   checked: z.array(label).max(160),
@@ -230,11 +279,24 @@ export const coverage = z.object({
 });
 export const issue = z
   .object({ day: daySchema, coverage, articles: z.array(entry).max(70) })
-  .refine((i) => i.articles.every((a) => !a.priorDay || a.priorDay < i.day), "前次公开日期应早于本期")
+  .refine(
+    (i) => i.articles.every((a) => !a.priorDay || a.priorDay < i.day),
+    "前次公开日期应早于本期",
+  )
   .refine(
     (i) => i.articles.every((a) => !a.classicDate || a.classicDate < i.day),
     "常读文章的原始日期需早于收录日",
   );
+// Early features can go online independently of tomorrow's scheduled brief.
+export function allowedEdition(i: z.infer<typeof issue>, standalone: boolean, now = Date.now()) {
+  if (standalone)
+    return (
+      i.day <= dayAt(now) &&
+      i.articles.length > 0 &&
+      i.articles.every((a) => a.kind === "blog" && a.workshop)
+    );
+  return i.day <= dayAt(now - 86_400_000);
+}
 export type Entry = z.infer<typeof entry>;
 export type Coverage = z.infer<typeof coverage>;
 export type Article = Entry & { day: string; id: string };
@@ -282,7 +344,9 @@ export function canonical(input: string) {
   if (site === "YouTube")
     return (
       "yt:" +
-      (u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.split("/").filter(Boolean).at(-1))
+      (u.pathname === "/watch"
+        ? u.searchParams.get("v")
+        : u.pathname.split("/").filter(Boolean).at(-1))
     );
   if (site === "Facebook") {
     u.hostname = "facebook.com";
@@ -313,6 +377,7 @@ export function distinctStories(items: Article[]) {
 }
 export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry {
   if (!previous) return incoming;
+  if (previous.workshop && !incoming.workshop) return previous;
   const duplicate = canonical(previous.url) === canonical(incoming.url);
   const primary = duplicate ? incoming : previous;
   const references = [...incoming.links, ...previous.links];

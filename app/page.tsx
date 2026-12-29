@@ -33,9 +33,10 @@ import {
   type Article,
   type Edition,
 } from "../lib/daily";
+import { Studio, StudioDetail, StudioDirectory } from "../components/studio";
 import { sources, writers } from "../lib/catalog";
 
-type Tab = "home" | "blog" | "news" | "paper" | "saved" | "search";
+type Tab = "home" | "studio" | "blog" | "news" | "paper" | "saved" | "search";
 type View = {
   tab: Tab;
   day: string;
@@ -49,7 +50,8 @@ const empty: View = { tab: "home", day: "", tier: "", q: "", id: "", topic: "", 
 const nav = {
   home: "日报总览",
   news: "大模型动态",
-  blog: "AI 实战博客",
+  studio: "高手博客",
+  blog: "实战教程",
   paper: "前沿科研",
   saved: "我的收藏",
   search: "检索结果",
@@ -240,6 +242,7 @@ function writeView(v: View) {
 export default function Home() {
   const [view, setView] = useState<View>(empty);
   const [data, setData] = useState<Edition | null>(null);
+  const [loadedMode, setLoadedMode] = useState("");
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [msg, setMsg] = useState("");
@@ -251,12 +254,14 @@ export default function Home() {
   const coverage = useRef<HTMLDialogElement>(null);
   const sequence = useRef(0);
   const { day, tab, tier, id, q, topic, filter } = view;
-  const mode = tab === "search" || tab === "saved" || tab === "blog" ? tab : "daily";
+  const mode =
+    tab === "search" || tab === "saved" || tab === "blog" || tab === "studio" ? tab : "daily";
   const fetchData = useCallback(
     async (offset = 0) => {
       const serial = ++sequence.current;
       const p = new URLSearchParams({ offset: String(offset) });
       if (day) p.set("day", day);
+      if (mode === "studio") p.set("studio", "1");
       if (mode === "blog") p.set("library", "1");
       if (mode === "search") p.set("q", q);
       if (mode === "saved") p.set("saved", "1");
@@ -266,6 +271,7 @@ export default function Home() {
         const r = await fetch("/api/brief?" + p, { cache: "no-store" });
         if (!r.ok) throw Error("获取日报失败");
         const next: Edition = await r.json();
+        if (serial === sequence.current) setLoadedMode(mode);
         if (serial === sequence.current)
           setData((prev) =>
             offset && prev ? { ...next, items: [...prev.items, ...next.items] } : next,
@@ -291,7 +297,12 @@ export default function Home() {
     void fetchData();
   }, [fetchData, bump]);
   useEffect(() => {
-    if (day || mode !== "daily" || id) return;
+    if (
+      id ||
+      (mode !== "studio" && (day || mode !== "daily")) ||
+      (mode === "studio" && (data?.items.length || 0) > 100)
+    )
+      return;
     const onFocus = () => {
       if (document.visibilityState === "visible") void fetchData();
     };
@@ -301,7 +312,7 @@ export default function Home() {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [day, mode, id, fetchData]);
+  }, [day, mode, id, fetchData, data?.items.length]);
   useEffect(() => {
     if (searching) searchBox.current?.focus();
   }, [searching]);
@@ -320,10 +331,10 @@ export default function Home() {
   }
   function back() {
     if (history.state?.child) history.back();
-    else go({ ...empty, day });
+    else go({ ...empty, day, tab: tab === "studio" ? "studio" : "home" });
   }
   function navTo(target: Tab) {
-    go({ ...empty, day, tab: target }, target !== "home");
+    go({ ...empty, day: target === "studio" ? "" : day, tab: target }, target !== "home");
   }
   function search(e: FormEvent) {
     e.preventDefault();
@@ -372,7 +383,8 @@ export default function Home() {
     );
   }
   function open(a: Article) {
-    if (a.kind === "paper") go({ ...empty, day: a.day, tab: "paper", id: a.id }, true);
+    if (a.workshop && tab === "home") go({ ...empty, tab: "studio", id: a.id }, true);
+    else if (a.kind === "paper") go({ ...empty, day: a.day, tab: "paper", id: a.id }, true);
     else if (a.kind === "blog" && tab === "home")
       go({ ...empty, tab: "blog", id: a.id, day: a.day }, true);
     else go({ ...view, day: mode === "daily" ? a.day : day, id: a.id }, true);
@@ -457,6 +469,7 @@ export default function Home() {
     );
   }
   function detail(a: Article) {
+    if (a.workshop) return <StudioDetail key={a.id} a={a} meta={header(a, true)} />;
     return (
       <article className="detail" key={a.id}>
         {header(a, true)}
@@ -563,7 +576,10 @@ export default function Home() {
     (mode === "daily" && !id ? distinctStories(data?.items || []) : data?.items || []).filter(
       (a) =>
         (tab === "search" || tab === "saved" || a.kind !== "news" || !archived(a.url)) &&
-        (tab === "home" || tab === "search" || tab === "saved" || a.kind === tab),
+        (tab === "home" ||
+          tab === "search" ||
+          tab === "saved" ||
+          (tab === "studio" ? !!a.workshop : a.kind === tab && !a.workshop)),
     ) || [];
   const matches = (a: Article, f: string) =>
     !f ||
@@ -578,10 +594,11 @@ export default function Home() {
         : true);
   const ranked = shown.filter((a) => (!tier || a.tier === tier) && (!topic || topic === a.topic));
   const filtered = ranked.filter((a) => matches(a, filter));
-  const books = filtered.filter((a) => a.kind === "blog");
+  const books = filtered.filter((a) => a.kind === "blog" && !a.workshop);
   const topics = Array.from(new Set(shown.map((a) => a.topic)));
   const selected = filtered.find((a) => a.id === id) || (tab === "paper" ? filtered[0] : null);
   const reading = tab === "paper";
+  const cases = shown.filter((a) => !!a.workshop);
   const full = !!id && !reading && !!selected;
   // Follow old article links even when the library or saved list spans several pages.
   useEffect(() => {
@@ -603,8 +620,12 @@ export default function Home() {
             知新 <strong>AI</strong>
           </button>
           <nav aria-label="主要栏目">
-            {(["home", "news", "paper", "blog"] as Tab[]).map((k) => (
-              <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => navTo(k)}>
+            {(["home", "news", "paper", "studio", "blog"] as Tab[]).map((k) => (
+              <button
+                key={k}
+                aria-current={tab === k ? "page" : undefined}
+                onClick={() => navTo(k)}
+              >
                 {nav[k]}
               </button>
             ))}
@@ -621,26 +642,32 @@ export default function Home() {
               <Search />
               <span>搜索</span>
             </button>
-            <button aria-label="我的收藏" aria-pressed={tab === "saved"} onClick={() => navTo("saved")}>
+            <button
+              aria-label="我的收藏"
+              aria-pressed={tab === "saved"}
+              onClick={() => navTo("saved")}
+            >
               <Bookmark />
               收藏{data?.favorites.length ? " " + data.favorites.length : ""}
             </button>
-            <label className="dates">
-              <CalendarDays />
-              <span>{data ? dayString(data.day) : "历史日报"}</span>
-              <ChevronDown />
-              <select
-                aria-label="历史日报"
-                value={data?.day || ""}
-                onChange={(e) => go({ ...empty, day: e.target.value })}
-              >
-                {dates.map((day) => (
-                  <option value={day} key={day}>
-                    {dayString(day)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {tab !== "studio" && (
+              <label className="dates">
+                <CalendarDays />
+                <span>{data ? dayString(data.day) : "历史日报"}</span>
+                <ChevronDown />
+                <select
+                  aria-label="历史日报"
+                  value={data?.day || ""}
+                  onChange={(e) => go({ ...empty, day: e.target.value })}
+                >
+                  {dates.map((day) => (
+                    <option value={day} key={day}>
+                      {dayString(day)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </div>
       </header>
@@ -671,7 +698,7 @@ export default function Home() {
         {(full || reading || tab === "search" || tab === "saved") && (
           <button className="back" onClick={back}>
             <ArrowLeft />
-            返回{history.state?.child ? "上页" : "日报总览"}
+            返回{history.state?.child ? "上页" : tab === "studio" ? "高手博客" : "日报总览"}
           </button>
         )}
         {problem ? (
@@ -682,13 +709,15 @@ export default function Home() {
               重新载入
             </button>
           </div>
-        ) : !data || (loading && !id && !data.items.length) ? (
+        ) : !data ||
+          (loadedMode !== mode && [loadedMode, mode].includes("studio")) ||
+          (loading && !id && !data.items.length) ? (
           <div className="empty" role="status">
-            正在读取日报…
+            {tab === "studio" ? "正在读取高手博客…" : "正在读取日报…"}
           </div>
         ) : (
           <>
-            {!full && (
+            {!full && tab !== "studio" && (
               <div className="bar">
                 <div>
                   <h1>
@@ -736,7 +765,11 @@ export default function Home() {
                   )}
                   <div className="tier" role="group" aria-label="重要程度">
                     {["", ...tiers].map((t) => (
-                      <button key={t} aria-pressed={tier === t} onClick={() => changeFilter(t, topic)}>
+                      <button
+                        key={t}
+                        aria-pressed={tier === t}
+                        onClick={() => changeFilter(t, topic)}
+                      >
                         {t || "全部"}
                       </button>
                     ))}
@@ -766,7 +799,9 @@ export default function Home() {
                     <button
                       key={f}
                       aria-pressed={f === filter}
-                      onClick={() => go({ ...view, id: "", filter: f }, !!history.state?.child, true)}
+                      onClick={() =>
+                        go({ ...view, id: "", filter: f }, !!history.state?.child, true)
+                      }
                     >
                       {f || (tab === "news" ? "所有平台" : "全部文章")}
                       <span>{ranked.filter((a) => matches(a, f)).length}</span>
@@ -817,7 +852,7 @@ export default function Home() {
               <section className="pick">
                 <button className="library" onClick={() => navTo("blog")}>
                   <BookOpen />
-                  AI 实战博客{books.length > 0 && <span>{books.length} 篇新文</span>}
+                  实战教程{books.length > 0 && <span>{books.length} 篇新文</span>}
                 </button>
                 {books.length > 0 ? (
                   <button className="pickTitle" onClick={() => open(books[0])}>
@@ -829,14 +864,32 @@ export default function Home() {
                 ) : (
                   <span>浏览往期教程和常读精选</span>
                 )}
+                <button className="see" onClick={() => navTo("studio")}>
+                  <Sparkles />
+                  高手博客
+                </button>
                 <button className="see" onClick={() => navTo("blog")}>
-                  全部博客
-                  <ChevronRight />
+                  全部教程
                 </button>
               </section>
             )}
             {full && selected ? (
               detail(selected)
+            ) : tab === "studio" ? (
+              id && !selected ? (
+                <div className="empty">
+                  {data.hasMore || loading ? "正在读取案例…" : "未找到这篇案例"}
+                </div>
+              ) : (
+                <Studio
+                  books={cases}
+                  filter={filter}
+                  open={open}
+                  save={saveBtn}
+                  change={(f) => go({ ...view, filter: f, id: "" }, !!history.state?.child, true)}
+                  authors={() => coverage.current?.showModal()}
+                />
+              )
             ) : !filtered.length ? (
               <div className="empty">
                 <BookOpen />
@@ -952,7 +1005,11 @@ export default function Home() {
               </div>
             )}
             {data.hasMore && !full && (
-              <button className="more" disabled={loading} onClick={() => fetchData(data.items.length)}>
+              <button
+                className="more"
+                disabled={loading}
+                onClick={() => fetchData(data.items.length)}
+              >
                 加载更多
               </button>
             )}
@@ -968,37 +1025,43 @@ export default function Home() {
             )}
             <dialog ref={coverage} className="report">
               <div className="zoomtools">
-                <h2>{tab === "blog" ? "作者与专栏" : "来源与核验"}</h2>
+                <h2>{tab === "blog" || tab === "studio" ? "作者与专栏" : "来源与核验"}</h2>
                 <button aria-label="关闭来源" onClick={() => coverage.current?.close()}>
                   <X />
                 </button>
               </div>
-              {tab !== "blog" ? (
-                <>
-                  <p>
-                    {data.day} · {cov?.web ? "已进行补充搜索" : "未确认补充搜索"}
-                  </p>
-                  <p>{cov?.note || "暂无核查记录。"}</p>
-                  <h3>已检查</h3>
-                  <p>{cov?.checked.join("、") || "暂无记录"}</p>
-                  {cov?.failed.length ? (
-                    <>
-                      <h3>未能完整读取</h3>
-                      <p>{cov.failed.join("、")}</p>
-                    </>
-                  ) : null}
-                  <h3>固定来源目录</h3>
-                </>
+              {tab === "studio" ? (
+                <StudioDirectory books={cases} />
               ) : (
-                <p>优先追踪个人作者的实践记录、工程案例和分步教程。点击名称前往作者主页。</p>
+                <>
+                  {tab !== "blog" ? (
+                    <>
+                      <p>
+                        {data.day} · {cov?.web ? "已进行补充搜索" : "未确认补充搜索"}
+                      </p>
+                      <p>{cov?.note || "暂无核查记录。"}</p>
+                      <h3>已检查</h3>
+                      <p>{cov?.checked.join("、") || "暂无记录"}</p>
+                      {cov?.failed.length ? (
+                        <>
+                          <h3>未能完整读取</h3>
+                          <p>{cov.failed.join("、")}</p>
+                        </>
+                      ) : null}
+                      <h3>固定来源目录</h3>
+                    </>
+                  ) : (
+                    <p>优先追踪个人作者的实践记录、工程案例和分步教程。点击名称前往作者主页。</p>
+                  )}
+                  <div className="sourcegrid">
+                    {(tab === "blog" ? writers : sources).map(([source, url]) => (
+                      <a key={source} href={url} target="_blank" rel="noreferrer">
+                        {source}
+                      </a>
+                    ))}
+                  </div>
+                </>
               )}
-              <div className="sourcegrid">
-                {(tab === "blog" ? writers : sources).map(([source, url]) => (
-                  <a key={source} href={url} target="_blank" rel="noreferrer">
-                    {source}
-                  </a>
-                ))}
-              </div>
             </dialog>
           </>
         )}
