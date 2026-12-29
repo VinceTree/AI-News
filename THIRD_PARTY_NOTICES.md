@@ -25,3 +25,13 @@
 ## 资讯与论文
 
 文献、机构标志、新闻原文和论文插图的权利归相应作者或出版方。仓库的 MIT 许可不授予复用这些材料的权利。页面提供原文和图像来源，在可确认授权时标注作者与许可。简图与中文解读由系统另行生成，与论文原图区分展示。
+
+## 博客采集器
+
+上游快照的提交、文件路径和 SHA-256 记录在 [sources.json](collector/seeds/sources.json)。保留各自上游许可。
+
+- [alexmolas/ml-blogs](https://github.com/alexmolas/ml-blogs) 的作者目录，见 [MIT](collector/seeds/ml-blogs/LICENSE)。
+- [alexisdufresne/aiweekly-awesome-ai-eng-blogs](https://github.com/alexisdufresne/aiweekly-awesome-ai-eng-blogs) 的 OPML，见 [CC0](collector/seeds/aiweekly-awesome-ai-eng-blogs/LICENSE)。
+- [seyonv/agentic-reading-list](https://github.com/seyonv/agentic-reading-list) 的专题索引，见 [MIT](collector/seeds/agentic-reading-list/LICENSE)。
+
+采集器从包管理器安装 Feedsmith、Feedscout 和 Trafilatura 等依赖。版本见 [Node 锁文件](collector/package-lock.json) 与 [Python 依赖清单](collector/requirements.txt)。文章链接和作者主页仅供溯源，文章正文、图片和其他作品保留原有权利。

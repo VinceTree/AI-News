@@ -139,3 +139,28 @@ test("a popular new referral cannot overwrite an older original", () => {
     assert.equal(picked.via.length, 2);
   }
 });
+import { publicSources, sourcesByFeed } from "../live.mjs";
+test("a new author enters the next scan automatically, including paginated known URLs", async () => {
+  const author = {
+    name: "New author",
+    home: "https://example.org/",
+    feed: "https://example.org/rss",
+    manual: "观察",
+  };
+  const live = await publicSources("https://example.net", async (url) => {
+    const offset = Number(new URL(url).searchParams.get("offset"));
+    return {
+      body: JSON.stringify({
+        schema: 1,
+        people: offset ? [] : [author],
+        urls: ["https://example.org/" + offset],
+        next: offset ? null : 500,
+      }),
+    };
+  });
+  const { byFeed } = sourcesByFeed([...live.profiles, { ...author, name: "Directory duplicate" }]);
+  assert.equal(byFeed.size, 1);
+  assert.equal(byFeed.get(author.feed).name, author.name);
+  assert.equal(byFeed.get(author.feed).manual, undefined);
+  assert.equal(live.known.size, 2);
+});

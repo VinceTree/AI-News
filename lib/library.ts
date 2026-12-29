@@ -244,7 +244,9 @@ export function selectBooks(
     if (
       (language && a.language !== language) ||
       (skill && a.skill !== skill) ||
-      (get("format") && b.format !== get("format"))
+      (get("format") === "博主推荐"
+        ? !b.recommendations?.length
+        : get("format") && b.format !== get("format"))
     )
       return false;
     if (days && fresh(a) < dayAt(now - (days - 1) * 86400000)) return false;
@@ -257,6 +259,7 @@ export function selectBooks(
         a.short,
         a.source,
         ...b.by,
+        ...(b.recommendations || []).flatMap((r) => [r.name, r.comment]),
         ...b.by.flatMap((n) => peopleMap.get(n)?.aliases || []),
         ...b.subjects,
       ]

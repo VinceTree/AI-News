@@ -350,7 +350,7 @@ export function Library({
         b.recent.localeCompare(a.recent),
     )
     .slice(0, 5);
-  const advanced = !!(v.lang || v.level || v.rank || v.format || v.period || v.role);
+  const advanced = !!(v.lang || v.level || v.rank || v.period || v.role);
   const active = advanced || !!(v.who || v.text || v.topic || v.sort);
   const hero = daily && first && !active;
   function story(a: Article, lead = false) {
@@ -365,6 +365,9 @@ export function Library({
           </strong>
           <span>
             {b.format} · {a.skill} · {a.language}
+            {!!b.recommendations?.length && (
+              <> · {new Set(b.recommendations.map((r) => r.name)).size} 位博主推荐</>
+            )}
           </span>
           {save(a)}
         </div>
@@ -495,6 +498,7 @@ export function Library({
             ) : (
               <>
                 {select("sort", "智能推荐", ["最新发布", "最近更新"])}
+                {select("format", "全部类型", ["索引", "教程", "精读", "博主推荐"])}
                 <details className="extras" open={advanced || undefined}>
                   <summary>
                     <SlidersHorizontal />
@@ -505,7 +509,6 @@ export function Library({
                     {select("rank", "全部等级", grades)}
                     {select("level", "全部难度", skills)}
                     {select("lang", "全部语言", d.languages)}
-                    {select("format", "全部类型", ["索引", "教程", "精读"])}
                     {!daily &&
                       select(
                         "period",

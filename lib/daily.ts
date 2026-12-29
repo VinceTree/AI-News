@@ -150,6 +150,14 @@ const revision = z.object({
   change: z.string().trim().min(8).max(450),
   proof: safe,
 });
+const recommendation = z
+  .object({
+    name: label,
+    url: safe,
+    date: daySchema.refine((d) => d <= dayAt(Date.now()), "推荐日期不能晚于今天"),
+    comment: z.string().trim().min(8).max(500),
+  })
+  .strict();
 export const blogInfo = z
   .object({
     by: z.array(label).min(1).max(20),
@@ -162,6 +170,7 @@ export const blogInfo = z
     validity: z.enum(["部分过时", "已被替代"]).optional(),
     alternative: safe.optional(),
     revision: revision.optional(),
+    recommendations: z.array(recommendation).max(60).optional(),
   })
   .strict();
 export type BlogInfo = z.infer<typeof blogInfo>;
@@ -261,6 +270,16 @@ export const entry = z
         !a.language ||
         !a.original ||
         !a.skill ||
+        a.blog.recommendations?.some((r) => {
+          try {
+            return (
+              canonical(r.url) === canonical(a.url) ||
+              a.blog!.by.some((n) => n.toLowerCase() === r.name.toLowerCase())
+            );
+          } catch {
+            return true;
+          }
+        }) ||
         (a.blog.validity && !a.note) ||
         (a.blog.validity === "已被替代" && !a.blog.alternative) ||
         (a.blog.format === "精读" && (!a.note || a.steps.length < 3)) ||
@@ -330,6 +349,15 @@ export const issue = z
             a.blog.revision.date <= dayAt(Date.now())),
       ),
     "重大修订必须发生在首发后且不晚于今天",
+  )
+  .refine(
+    (i) =>
+      i.articles.every(
+        (a) =>
+          !a.classicDate ||
+          a.blog?.recommendations?.every((r) => r.date >= a.classicDate!) !== false,
+      ),
+    "推荐日期不能早于原作",
   )
   .refine(
     (i) => i.articles.every((a) => !a.priorDay || a.priorDay < i.day),
@@ -429,6 +457,21 @@ export function distinctStories(items: Article[]) {
   );
 }
 export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry {
+  if (
+    incoming.blog &&
+    (previous?.blog?.recommendations?.length || incoming.blog.recommendations?.length)
+  ) {
+    const refs = new Map<string, z.infer<typeof recommendation>>();
+    for (const rec of [
+      ...(previous?.blog?.recommendations || []),
+      ...(incoming.blog.recommendations || []),
+    ]) {
+      if (incoming.blog.by.some((name) => name.toLowerCase() === rec.name.toLowerCase())) continue;
+      refs.set(canonical(rec.url), rec);
+    }
+    const recommendations = [...refs.values()].sort((a, b) => b.date.localeCompare(a.date));
+    incoming = { ...incoming, blog: { ...incoming.blog, recommendations } };
+  }
   if (!previous) return incoming;
   if (previous.kind === "blog" && incoming.kind === "blog") {
     const blog = incoming.blog || previous.blog;
@@ -439,7 +482,10 @@ export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry 
       (previous.blog?.format === "精读" && incoming.blog?.format !== "精读") ||
       (previous.blog?.format !== "索引" && incoming.blog?.format === "索引");
     if (!incoming.blog && (keepBody || previous.blog)) return previous;
-    if (revised && blog?.revision && revised.date > blog.revision.date) return previous;
+    if (revised && blog?.revision && revised.date > blog.revision.date)
+      return previous.blog && blog.recommendations
+        ? { ...previous, blog: { ...previous.blog, recommendations: blog.recommendations } }
+        : previous;
     if (blog) {
       const format = keepBody
         ? previous.blog?.format || (previous.workshop ? "精读" : "教程")
@@ -449,6 +495,15 @@ export function mergeEntry(previous: Entry | undefined, incoming: Entry): Entry 
         note: incoming.note || previous.note,
         blog: {
           ...blog,
+          ...(keepBody && previous.blog
+            ? {
+                by: previous.blog.by,
+                quality: previous.blog.quality,
+                reason: previous.blog.reason,
+                subjects: previous.blog.subjects,
+                type: previous.blog.type,
+              }
+            : {}),
           format,
           classic: blog.classic ?? previous.blog?.classic,
           ...(keepRevision ? { revision: revised } : {}),

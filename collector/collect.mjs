@@ -6,7 +6,8 @@ import { discoverFeeds, discoverBlogrolls } from "feedscout";
 import { parseOpml } from "feedsmith";
 import { creators, writers, globalWriters } from "../lib/catalog.ts";
 import { clean, close, get, key, host } from "./net.mjs";
-import { day, dayAt, xmlSafe, parse, seeds, topical, collectOnce, score, html } from "./parse.mjs";
+import { day, dayAt, xmlSafe, parse, seeds, topical, collectOnce, score } from "./parse.mjs";
+import { publicSources, sourcesByFeed } from "./live.mjs";
 const site = "https://zhixin-ai-daily-7p4h.dearmacaron2048.chatgpt.site";
 const now = Date.now(),
   target = process.argv[2] || dayAt(now - 86400000);
@@ -260,23 +261,9 @@ async function run() {
     origin: "fixed",
   }));
   try {
-    const read = async (offset) =>
-      JSON.parse(
-        (
-          await get(
-            site + "/api/library?pane=" + encodeURIComponent("全部文章") + "&offset=" + offset,
-          )
-        ).body,
-      );
-    let page = await read(0),
-      offset = 0;
-    profiles = page.people.map(({ name, home, feed }) => ({ name, home, feed, origin: "profile" }));
-    while (true) {
-      for (const a of page.items) known.add(key(a.url));
-      offset += page.items.length;
-      if (!page.hasMore || !page.items.length || offset >= 720) break;
-      page = await read(offset);
-    }
+    const live = await publicSources(site);
+    profiles = live.profiles;
+    for (const url of live.known) known.add(url);
     coverage = true;
   } catch (e) {
     problem(site + "/api/library", e);
@@ -303,13 +290,7 @@ async function run() {
       links: true,
     },
   ];
-  const byFeed = new Map(),
-    homes = new Map();
-  for (const s of active) {
-    if (clean(s.feed) && !byFeed.has(key(s.feed)))
-      byFeed.set(key(s.feed), { ...s, feed: clean(s.feed) });
-    if (clean(s.home) && !homes.has(key(s.home))) homes.set(key(s.home), s);
-  }
+  const { byFeed, homes } = sourcesByFeed(active);
   const missing = [...homes.values()].filter(
     (s) => !s.feed && ![...byFeed.values()].some((f) => key(f.home) === key(s.home)),
   );
@@ -370,9 +351,8 @@ async function run() {
   }
   const recent = collectOnce(leads),
     old = collectOnce(backfill);
-  const baseline = recent.filter((r) =>
-    r.via.some((v) => fixed.some((s) => key(s.feed) === key(v.url))),
-  ).length;
+  const originalFeeds = new Set(fixed.map((s) => key(s.feed)).filter(Boolean));
+  const fromBaseline = (r) => r.via.some((v) => originalFeeds.has(key(v.url)));
   await pool(
     [
       ...new Set([
@@ -390,8 +370,8 @@ async function run() {
         Number(b.via.some((v) => v.kind === "recommendation")) -
           Number(a.via.some((v) => v.kind === "recommendation")) || b.score - a.score,
     )
-    .slice(0, 40);
-  await pool(refs, detail, 4);
+    .slice(0, 160);
+  await pool(refs.slice(0, 40), detail, 4);
   const all = collectOnce([...recent, ...old, ...refs]);
   const byDay = [],
     review = [],
@@ -416,7 +396,8 @@ async function run() {
       uniqueAuthors.set(key(r.url), {
         name,
         home,
-        foundAt: r.via[0].url,
+        foundAt:
+          r.via.find((v) => ["recommendation", "citation"].includes(v.kind))?.url || r.via[0].url,
         sample: r.url,
         origin: "reference",
       });
@@ -432,7 +413,12 @@ async function run() {
     attempted: byFeed.size,
     read: sources.length,
     failed: errors.length,
-    priorFeedMatches: baseline,
+    priorFeedMatches: [...byDay, ...review].filter(fromBaseline).length,
+    additionalDaily: byDay.filter((r) => !fromBaseline(r)).length,
+    unindexedDaily: byDay.filter((r) => !known.has(key(r.url))).length,
+    dynamicFeeds: [...byFeed.values()].filter(
+      (s) => s.origin === "profile" && !originalFeeds.has(key(s.feed)),
+    ).length,
     dayCandidates: byDay.length,
     review: review.length,
     feedErrors: byFeed.size - sources.length,

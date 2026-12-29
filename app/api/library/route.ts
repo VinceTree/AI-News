@@ -8,6 +8,26 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams,
     uid = reader(req),
     sql = db();
+  // The public collector needs no reader identity, ratings, cursors or article bodies.
+  if (p.get("sources") === "1") {
+    const offset = Number(p.get("offset") || 0);
+    if (!Number.isSafeInteger(offset) || offset < 0) return result({ error: "页码无效" }, 400);
+    const [authors, links] = await Promise.all([
+      offset === 0 ? profiles() : Promise.resolve([]),
+      sql
+        .prepare(
+          "SELECT json_extract(payload,'$.url') AS url FROM articles WHERE json_extract(payload,'$.kind')='blog' ORDER BY id LIMIT 501 OFFSET ?",
+        )
+        .bind(offset)
+        .all<{ url: string }>(),
+    ]);
+    return result({
+      schema: 1,
+      people: authors.map(({ name, home, feed }) => ({ name, home, feed })),
+      urls: links.results.slice(0, 500).map((r) => r.url),
+      next: links.results.length > 500 ? offset + 500 : null,
+    });
+  }
   if ((p.get("text")?.length || 0) > 120) return result({ error: "关键词过长" }, 400);
   const [rows, authors, fav] = await Promise.all([
     digests(!!p.get("text")),

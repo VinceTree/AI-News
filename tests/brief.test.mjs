@@ -592,3 +592,110 @@ test("作者表迁移保留旧记录，编辑资料时不覆盖手动级别", ()
   assert.equal(sql.prepare("SELECT manual FROM blog_authors").get().manual, "核心");
   sql.close();
 });
+import { intake } from "../lib/intake.ts";
+import { createHash } from "node:crypto";
+test("原作只出现一次，推荐按页面合并，署名、收藏编号、时效与手动等级不受影响", () => {
+  const a = {
+    name: "Alice",
+    url: "https://alice.example.com/posts/review",
+    date: "2026-01-23",
+    comment: "推荐者提出需要补充对照试验。",
+  };
+  const b = {
+    ...a,
+    name: "Sara",
+    url: "https://sara.example.com/posts/review",
+    date: "2026-01-24",
+    comment: "复现实验后记录了额外的回归误差。",
+  };
+  const withRefs = (...recommendations) => ({
+    ...sample,
+    blog: { ...sample.blog, recommendations },
+  });
+  const both = mergeEntry(
+    mergeEntry(sample, withRefs(a)),
+    withRefs(b, {
+      ...a,
+      url: a.url + "?utm_source=abc",
+      comment: "更新后的观点建议检查模型方差。",
+    }),
+  );
+  const merged = mergeEntry(both, withRefs(b));
+  assert.equal(merged.blog.recommendations.length, 2);
+  assert.deepEqual(merged.blog.by, sample.blog.by);
+  assert.equal(merged.blog.recommendations[1].comment, "更新后的观点建议检查模型方差。");
+  assert.equal(merged.key, sample.key);
+  assert.equal(merged.day, sample.day);
+  assert.equal(merged.blog.revision, undefined);
+  const now = Date.parse("2026-01-25");
+  assert.equal(weight(merged, "优质", now), weight(sample, "优质", now));
+  const filter = (q) =>
+    selectBooks([merged], new URLSearchParams({ pane: "全部文章", format: "博主推荐", ...q }), [
+      p1,
+    ]);
+  assert.equal(filter({ text: "Sara" }).total, 1);
+  assert.equal(filter({ text: "模型方差" }).total, 1);
+  assert.equal(filter({ who: "Alice" }).total, 0);
+  assert.equal(filter({ who: "B", rank: "观察" }).total, 1);
+  assert.ok(entry.safeParse(merged).success);
+  for (const bad of [
+    { name: "A" },
+    { url: sample.url },
+    { url: "javascript:alert(1)" },
+    { date: "2999-10-11" },
+  ])
+    assert.equal(entry.safeParse(withRefs({ ...a, ...bad })).success, false);
+});
+test("预采集限定 GitHub 路径、日期与分片校验，过期、缺片和篡改均回退", async () => {
+  const day = "2026-01-01",
+    snapshot = day + "-23-1",
+    part = "daily-0.json";
+  let body = JSON.stringify({ day, snapshot, part: "daily", rows: [{ title: "Test" }] }) + "\n";
+  const m = {
+    schema: 1,
+    day,
+    snapshot,
+    generatedAt: "2026-01-02T00:00:00.000Z",
+    stats: { read: 1, attempted: 1 },
+    pieces: [{ name: part, count: 1, sha256: createHash("sha256").update(body).digest("hex") }],
+  };
+  const request = async (url, opts) => {
+    assert.equal(opts.redirect, "manual");
+    const root = "https://raw.githubusercontent.com/VinceTree/AI-News/blog-candidates/";
+    assert.ok(url === root + "latest.json" || url === root + snapshot + "/" + part);
+    return new Response(url.endsWith("/latest.json") ? JSON.stringify(m) : body);
+  };
+  assert.equal((await intake(day, null, request)).ready, true);
+  assert.equal((await intake(day, part, request)).rows[0].title, "Test");
+  assert.equal((await intake("2026-01-02", null, request)).reason, "different-day");
+  assert.equal((await intake(day, "daily-1.json", request)).reason, "unknown-piece");
+  assert.equal((await intake(day, "../latest.json", request)).reason, "invalid-query");
+  body += " ";
+  assert.equal((await intake(day, part, request)).reason, "checksum");
+  assert.equal(
+    (await intake(day, null, async () => new Response("offline", { status: 404 }))).ready,
+    false,
+  );
+});
+test("原始文件服务失效时从同仓库读取，绝不跟随重定向", async () => {
+  const day = "2026-01-01";
+  const req = async (url, init) => {
+    assert.equal(init.redirect, "manual");
+    if (url.startsWith("https://raw.githubusercontent.com/"))
+      return new Response(null, { status: 302, headers: { Location: "https://example.com/" } });
+    assert.equal(
+      url,
+      "https://api.github.com/repos/VinceTree/AI-News/contents/latest.json?ref=blog-candidates",
+    );
+    assert.equal(init.headers.Accept, "application/vnd.github.raw+json");
+    return Response.json({
+      schema: 1,
+      day,
+      snapshot: day + "-11-1",
+      generatedAt: "2026-01-02T00:00:00.000Z",
+      stats: { read: 1, attempted: 1 },
+      pieces: [{ name: "daily-0.json", count: 1, sha256: "a".repeat(64) }],
+    });
+  };
+  assert.equal((await intake(day, null, req)).ready, true);
+});

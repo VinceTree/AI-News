@@ -1,4 +1,5 @@
 "use client";
+import { Recommendations } from "./recommendations";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Check, Clipboard, Printer, Layers, PenLine, BookmarkCheck } from "lucide-react";
 import type { Article } from "../lib/daily";
@@ -62,6 +63,7 @@ export function StudioDetail({ a, meta }: { a: Article; meta: ReactNode }) {
         </button>
       </div>
       <p className="intro">{a.summary}</p>
+      <Recommendations a={a} />
       <div className="caseBrief">
         {[
           ["准备", w.input],

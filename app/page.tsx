@@ -1,5 +1,6 @@
 "use client";
 
+import { Recommendations } from "../components/recommendations";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -508,6 +509,7 @@ export default function Home() {
           <b>{a.kind === "paper" ? "中文摘要" : a.kind === "blog" ? "阅读导引" : "动态摘要"}</b>
           {a.summary}
         </p>
+        <Recommendations a={a} />
         {a.kind === "paper" ? <Figure a={a} /> : a.kind === "news" ? <Cover a={a} /> : null}
         {a.steps.length > 0 && (
           <section className="steps">

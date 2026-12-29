@@ -176,6 +176,8 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
       )
         return result({ error: "修订日期需晚于首发", id }, 422);
     }
+    if (merged.blog?.recommendations?.some((r) => r.date < (merged.classicDate || id.slice(0, 10))))
+      return result({ error: "推荐早于原文首发", id }, 422);
     pending.set(id, merged);
     urls.set(url, id);
     keys.set(id, canonical(merged.url));
@@ -199,6 +201,7 @@ export async function publish(data: z.infer<typeof issue>, standalone = false) {
       a.kind === "blog" ? "博客 blog" : null,
       ...(a.blog?.by || []),
       ...(a.blog?.subjects || []),
+      ...(a.blog?.recommendations || []).flatMap((r) => [r.name, r.comment]),
       a.blog?.reason,
       a.blog?.revision?.change,
       a.blog?.validity,

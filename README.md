@@ -50,6 +50,10 @@ npm run dev
 | `tests/` | 自动测试 |
 | `docs/` | 仓库入门与维护指南 |
 
+## 全球博客搜索
+
+[采集器](collector/README.md) 每天北京时间 06:30 运行，使用公开作者订阅、GitHub 目录、链接博客和历史文章发现新作者。查看 [Actions 运行记录](https://github.com/VinceTree/AI-News/actions/workflows/blog-scan.yml) 和 [公开候选清单](https://github.com/VinceTree/AI-News/blob/blog-candidates/latest.json)。采集结果按来源保留，原文与多位推荐者分开。本站 08:00 任务核验并生成中文解读，预采集失败仍会走原有检索流程。复制到其他项目时请在 collector/collect.mjs 和 lib/intake.ts 中替换自己的站点与仓库地址。
+
 ## 部署与自动采编
 
 站点使用 ChatGPT Sites 的 Vinext 模板与 Cloudflare D1。GitHub 存放可复用源码。推送 GitHub 不会直接更新线上站点。仓库中的 `.openai/hosting.json` 保留了本机运行所需的数据库绑定，已去掉线上站点编号。要发布自己的副本，请在 ChatGPT Sites 创建私人项目并为它设置自己的项目编号，保持站点仅所有者可访问，绑定 D1 为 `DB`。按 [更新流程](docs/UPDATE.md) 配置采编验证值。无论站点是否公开，正式站点默认拒绝未通过采编校验的日报写入。
