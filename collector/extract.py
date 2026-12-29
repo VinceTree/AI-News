@@ -3,6 +3,7 @@ import csv
 import json
 import re
 import sys
+from quality import assess
 from pathlib import Path
 
 from lxml import html
@@ -24,12 +25,14 @@ def extract(item):
     meta = tree.xpath('//meta[@property="article:published_time"]/@content')
     by = tree.xpath('//meta[@name="author"]/@content | //a[@rel="author"]/text()')
     refs = tree.xpath('//article//a[@href]/@href | //main//a[@href]/@href')
-    return {"title": (doc.title or "")[:220], "author": (doc.author or "")[:150],
+    code = bool(tree.xpath("//article//pre | //main//pre"))
+    return {**assess(doc.title or "", text, refs[:120], code),
+            "title": (doc.title or "")[:220], "author": (doc.author or "")[:150],
             "names": [n.strip()[:100] for n in by if n.strip()][:12],
             "canonical": canonical[0] if canonical else None,
             "published": meta[0] if meta else None, "dateHint": doc.date,
             "chars": len(text), "refs": refs[:120],
-            "code": bool(tree.xpath("//article//pre | //main//pre")),
+            "code": code,
             "signals": len(re.findall(r"(?i)benchmark|ablation|[0-9]+(?:[.][0-9]+)?%|baseline|replication|局限|对照|基线", text))}
 
 

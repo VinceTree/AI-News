@@ -1,3 +1,4 @@
+import { classify, prioritize } from "./v7-rank.mjs";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -53,6 +54,8 @@ function rotate(list, count) {
   const i = (index * count) % list.length;
   return [...list.slice(i), ...list.slice(0, i)].slice(0, count);
 }
+const snippets = new Map(),
+  sketches = new Map();
 const errors = [],
   sources = [],
   discovered = [],
@@ -80,6 +83,7 @@ const problem = (url, e) => {
 function candidate(r, source, kind) {
   const url = clean(r.url);
   if (!url) return;
+  if (r.text) snippets.set(url, r.text.slice(0, 500));
   const item = {
     url,
     title: r.title?.slice(0, 220) || "",
@@ -209,6 +213,8 @@ async function detail(item) {
       .filter((t) => !t.includes("@"))
       .slice(0, 12);
     item.dateHint = day(d.published) || day(d.dateHint);
+    item.quality = d.quality;
+    if (d.sketch?.length) sketches.set(item.url, d.sketch);
     item.chars = d.chars;
     item.code = d.code;
     item.signals = d.signals;
@@ -354,12 +360,16 @@ async function run() {
   }
   const recent = collectOnce(leads),
     old = collectOnce(backfill);
+  const semanticEnabled = await classify([...recent, ...old.slice(0, 80)], snippets);
+  snippets.clear();
+  recent.sort((a, b) => b.score - a.score);
+  old.sort((a, b) => b.score - a.score);
   const originalFeeds = new Set(fixed.map((s) => key(s.feed)).filter(Boolean));
   const fromBaseline = (r) => r.via.some((v) => originalFeeds.has(key(v.url)));
   await pool(
     [
       ...new Set([
-        ...recent.slice(0, 32),
+        ...recent.slice(0, 64),
         ...old.filter((x) => x.via.some((v) => v.kind === "sitemap" || v.kind === "reading-list")),
         ...old.slice(0, 6),
       ]),
@@ -375,7 +385,7 @@ async function run() {
     )
     .slice(0, 160);
   await pool(refs.slice(0, 40), detail, 4);
-  const all = collectOnce([...recent, ...old, ...refs]);
+  const all = prioritize(collectOnce([...recent, ...old, ...refs]), sketches);
   const byDay = [],
     review = [],
     archive = [],
@@ -407,6 +417,10 @@ async function run() {
   }
   const candidates = [...uniqueAuthors.values()];
   const counts = {
+    semanticEnabled,
+    assessed: all.filter((r) => r.quality).length,
+    potentialReposts: all.filter((r) => r.possibleRepost).length,
+    deepCandidates: byDay.filter((r) => r.reviewLevel === "精读候选").length,
     profiles: profiles.length,
     profilesRead: coverage,
     known: known.size,

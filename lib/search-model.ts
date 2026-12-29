@@ -114,10 +114,12 @@ export function similar(query: string, table: VectorTable) {
     if (!d) continue;
     const cosine = d.v.reduce((total, x, i) => total + x * q.v[i], 0);
     const matches = count(q.mask & d.mask);
-    const boost = matches ? (0.23 * matches) / Math.max(1, count(q.mask)) : 0;
+    const boost = matches
+      ? (0.23 * matches) / Math.max(1, count(q.mask)) + (matches > 1 ? 0.1 : 0)
+      : 0;
     if (cosine >= 0.22 || (matches && cosine >= 0.12)) scored.push([id, cosine + boost]);
   }
   scored.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const cutoff = Math.max(0.33, (scored[0]?.[1] || 0) * 0.69);
+  const cutoff = Math.max(0.33, (scored[0]?.[1] || 0) * 0.75);
   return new Map(scored.filter((s) => s[1] >= cutoff));
 }

@@ -35,3 +35,9 @@
 - [seyonv/agentic-reading-list](https://github.com/seyonv/agentic-reading-list) 的专题索引，见 [MIT](collector/seeds/agentic-reading-list/LICENSE)。
 
 采集器从包管理器安装 Feedsmith、Feedscout 和 Trafilatura 等依赖。版本见 [Node 锁文件](collector/package-lock.json) 与 [Python 依赖清单](collector/requirements.txt)。文章链接和作者主页仅供溯源，文章正文、图片和其他作品保留原有权利。
+
+## 语义检索和质量排序
+
+- [Bekko Static Embedding v1](https://huggingface.co/hotchpotch/bekko-static-embedding-v1/tree/c18167b8f244c1bc6de21ce9b710bac8a29c4615) 由 Yuichi Tateno 提供。保留 [MIT 许可](public/bekko-v1/LICENSE.txt)，分词器和重排为分块格式的 INT8 权重由本站托管。转换见 [export_model.py](collector/export_model.py)。
+- 通过 npm 安装 [Transformers.js](https://github.com/huggingface/transformers.js) 及 [Tokenizers.js](https://github.com/huggingface/tokenizers.js)，保留各自的 Apache-2.0 许可。采集时下载 [multilingual-e5-small 的 ONNX 版本](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78)，见 [原模型及 MIT 许可](https://huggingface.co/intfloat/multilingual-e5-small)。仓库不分发 E5 权重。
+- 从 [DataTrove](https://github.com/huggingface/datatrove/blob/441859a817523971db38ced2612b08f80b194d76/src/datatrove/pipeline/filters/gopher_repetition_filter.py) 提取重复统计函数，从 [Data-Juicer](https://github.com/datajuicer/data-juicer/blob/a37c2b324ff3ddb1912c38c02a1c5074098a7447/data_juicer/ops/deduplicator/document_minhash_deduplicator.py) 提取分词窗口函数。改动和上游出处写在各文件头部，随附 [DataTrove 许可](collector/vendor/datatrove.LICENSE) 和 [Data-Juicer 许可](collector/vendor/data-juicer.LICENSE)。

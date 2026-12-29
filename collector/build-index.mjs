@@ -1,6 +1,6 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { makeEncoder, searchText, modelName, similar } from "../lib/search-model.ts";
+import { makeEncoder, searchText, modelName } from "../lib/search-model.ts";
 import { close, get } from "./net.mjs";
 export async function encoder() {
   const root = new URL("../public/bekko-v1/", import.meta.url);
@@ -13,7 +13,7 @@ export async function encoder() {
     },
   );
 }
-async function posts() {
+export async function posts() {
   const articles = [];
   while (true) {
     const url =
@@ -47,29 +47,15 @@ export async function build(articles, encode) {
   if (!rows.length) throw Error("empty index");
   return { model: modelName, rows };
 }
-if (import.meta.url === (await import("node:url")).pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === (await import("node:url")).pathToFileURL(process.argv[1]).href
+) {
   try {
-    const bench = process.argv.includes("--bench");
-    const articles = bench
-      ? JSON.parse(await readFile(".run/bench/posts.json", "utf8"))
-      : await posts();
-    const encode = await encoder(),
-      table = await build(articles, encode);
+    const table = await build(await posts(), await encoder());
     await mkdir(".run", { recursive: true });
     await writeFile(".run/vectors.json", JSON.stringify(table) + "\n");
     console.log("blog vectors", table.rows.length);
-    if (bench) {
-      const tests = JSON.parse(await readFile(".run/bench/queries.json", "utf8"));
-      let hits = 0;
-      for (const [query, key] of tests) {
-        const v = await encode(query),
-          result = [...similar(v, table)];
-        const rank = result.findIndex(([id]) => id.endsWith(":" + key)) + 1;
-        if (rank > 0 && rank <= 5) hits++;
-        console.log(key, rank, result.length, result[0]?.[0]);
-      }
-      console.log("top5", hits, "of", tests.length);
-    }
   } finally {
     await close();
   }

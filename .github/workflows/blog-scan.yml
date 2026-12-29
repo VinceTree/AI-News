@@ -36,6 +36,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: python -m pip install -r requirements.txt
       - run: npm test
+      - name: Verify local E5 model for semantic candidate ranking
+        run: python download_e5.py
       - name: Check current feeds, new authors and archive candidates
         run: node --experimental-strip-types collect.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

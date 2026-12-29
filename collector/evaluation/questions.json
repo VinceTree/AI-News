@@ -1,0 +1,118 @@
+{
+  "development": [
+    [
+      "怎么判断智能体是偶尔做对，还是每次都能做对",
+      "yan-evals"
+    ],
+    [
+      "小模型如何学会连续进位",
+      "gundersen-add"
+    ],
+    [
+      "问一个知识库问题时，怎么防止切片丢掉上下文",
+      "contextual"
+    ],
+    [
+      "multi device robot demonstrations and transfer",
+      "jang-robotics"
+    ],
+    [
+      "如何训练一个模型学会没有见过的语言",
+      "ruder-mt"
+    ],
+    [
+      "如何选对工具又降低请求延迟",
+      "olson-routing"
+    ],
+    [
+      "自动写代码的时候怎么执行架构约束",
+      "ryan-harness"
+    ],
+    [
+      "模型推理时如何调节随机性",
+      "sampling"
+    ],
+    [
+      "streaming live captions with a non streaming audio model",
+      "voice"
+    ],
+    [
+      "如何把机器画的图导入 draw.io 再修改",
+      "drawio-edit"
+    ],
+    [
+      "模型评估忘记关闭 dropout 会怎样",
+      "global-sujit-nirmal-20261228"
+    ],
+    [
+      "How do I verify the GPU memory required to run an LLM",
+      "global-tim-dettmers-20260921"
+    ],
+    [
+      "代码写完如何让同事快速读懂改动",
+      "global-geoffrey-litt-20260702"
+    ],
+    [
+      "将一份会议没做完的任务留到下次跟进",
+      "rui-notes"
+    ],
+    [
+      "怎样从博客订阅中过滤出我感兴趣的文章",
+      "global-catatsuy-20261228"
+    ],
+    [
+      "多机深度学习的数据并行和流水线并行",
+      "global-jeremy-jordan-20250226"
+    ]
+  ],
+  "followup": [
+    [
+      "How can I diagnose a drift in a machine learning system after deployment?",
+      "global-the-stochastic-blog-team-20261228"
+    ],
+    [
+      "从影片旁白中找出漏读和重复的内容",
+      "global-marco-20261228"
+    ],
+    [
+      "用不同位置摆放同一组单词，模型还能理解顺序吗",
+      "global-sebastian-raschka-20261115"
+    ],
+    [
+      "Can a coding assistant automate my daily chores by reading session history?",
+      "global-austin-z-henley-20260607"
+    ],
+    [
+      "如何调小语言模型采样分布中的不确定性",
+      "sampling"
+    ],
+    [
+      "transform an image into patches for vision transformers",
+      "global-abhik-sarkar-20260818"
+    ],
+    [
+      "评估一张生成图片和提示词是否一致",
+      "image-eval"
+    ],
+    [
+      "寻找不时响起的电子提示音是哪个设备发出的",
+      "simon-mysterious-beeps"
+    ],
+    [
+      "让AI读完文件之后给我指出引用的是哪段原文",
+      "doc-evidence"
+    ],
+    [
+      "What infrastructure is needed when several AI agents work together?",
+      "global-ben-congdon-20261219"
+    ],
+    [
+      "怎么用苹果电脑上的本地小模型重构代码",
+      "global-vicki-boykis-20260615"
+    ],
+    [
+      "如何给长视频尝试不同种类的配音和字幕",
+      "ploto-long-video"
+    ]
+  ]
+}
