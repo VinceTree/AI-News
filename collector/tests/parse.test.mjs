@@ -164,3 +164,28 @@ test("a new author enters the next scan automatically, including paginated known
   assert.equal(byFeed.get(author.feed).manual, undefined);
   assert.equal(live.known.size, 2);
 });
+import { recoveryHomes, register } from "../live.mjs";
+test("recover moved feeds once, ignore comments, do not retry access denials", () => {
+  const old = {
+    name: "Research",
+    home: "https://example.org/lab/",
+    feed: "https://example.org/feed",
+  };
+  const { byFeed } = sourcesByFeed([old]);
+  for (const reason of ["HTTP-403", "HTTP-429", "timeout"])
+    assert.equal(recoveryHomes([{ url: old.feed, reason }], byFeed).length, 0);
+  const [s] = recoveryHomes([{ url: old.feed, reason: "HTTP-404" }], byFeed);
+  const newUrl = "https://example.org/lab/atom.xml";
+  const added = register(
+    [
+      s,
+      { ...s, feed: newUrl },
+      { ...s, feed: newUrl },
+      { ...s, feed: "https://example.org/comments/feed/" },
+    ],
+    byFeed,
+  );
+  assert.equal(added.length, 1);
+  assert.equal(added[0].feed, newUrl);
+  assert.equal(added[0].replaces, old.feed);
+});

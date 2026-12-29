@@ -7,7 +7,7 @@ import { parseOpml } from "feedsmith";
 import { creators, writers, globalWriters } from "../lib/catalog.ts";
 import { clean, close, get, key, host } from "./net.mjs";
 import { day, dayAt, xmlSafe, parse, seeds, topical, collectOnce, score } from "./parse.mjs";
-import { publicSources, sourcesByFeed } from "./live.mjs";
+import { publicSources, sourcesByFeed, articleFeed, recoveryHomes, register } from "./live.mjs";
 const site = "https://zhixin-ai-daily-7p4h.dearmacaron2048.chatgpt.site";
 const now = Date.now(),
   target = process.argv[2] || dayAt(now - 86400000);
@@ -126,7 +126,7 @@ async function probe(s) {
     };
     const opt = { methods: ["html", "headers"], fetchFn };
     const feeds = (await discoverFeeds(input, opt))
-      .filter((f) => f.isValid && clean(f.url))
+      .filter((f) => f.isValid && articleFeed(f.url))
       .slice(0, 3);
     for (const f of feeds)
       discovered.push({ ...s, feed: clean(f.url), origin: s.origin || "discovered" });
@@ -162,6 +162,7 @@ async function scan(s) {
     sources.push({
       name: s.name,
       url: r.url,
+      replaces: s.replaces,
       count: rows.length,
       latest: rows
         .map((x) => x.posted)
@@ -300,11 +301,13 @@ async function run() {
     6,
   );
   await pool([...missing, ...rotate(extra, 14), ...refresh], probe);
-  for (const s of discovered) {
-    if (!byFeed.has(key(s.feed))) byFeed.set(key(s.feed), s);
-  }
+  register(discovered, byFeed);
   console.log("feed scan", byFeed.size);
   await pool([...byFeed.values()], scan);
+  const repair = recoveryHomes(errors, byFeed);
+  const start = discovered.length;
+  await pool(repair, probe, 3);
+  await pool(register(discovered.slice(start), byFeed), scan, 3);
   if (!sources.length) throw Error("no-readable-sources");
   const mapSources = rotate(
     [...homes.values()].filter((s) => s.origin === "profile" && s.home),
@@ -422,6 +425,7 @@ async function run() {
     dayCandidates: byDay.length,
     review: review.length,
     feedErrors: byFeed.size - sources.length,
+    rediscovered: sources.filter((s) => s.replaces).length,
     archive: archive.length,
     related: relations.length,
     authors: candidates.length,

@@ -31,3 +31,38 @@ export function sourcesByFeed(active) {
   }
   return { byFeed, homes };
 }
+export function articleFeed(url) {
+  const safe = clean(url);
+  if (!safe) return false;
+  const u = new URL(safe);
+  return (
+    !/(?:^|\/)(?:comments?|comment-feed)(?:\/|\.|$)/i.test(u.pathname) &&
+    !/^comments/i.test(u.searchParams.get("feed") || "")
+  );
+}
+// Re-check declared feeds for broken links or invalid documents. Respect denials and rate limits.
+export function recoveryHomes(failures, byFeed) {
+  const homes = new Map();
+  for (const failure of failures) {
+    const s = byFeed.get(key(failure.url));
+    if (
+      !s ||
+      s.links ||
+      !clean(s.home) ||
+      !["HTTP-404", "HTTP-410", "fetch-or-parse", "empty-feed"].includes(failure.reason)
+    )
+      continue;
+    homes.set(key(s.home), { ...s, origin: "rediscovered", replaces: s.feed });
+  }
+  return [...homes.values()].sort((a, b) => a.home.localeCompare(b.home)).slice(0, 12);
+}
+export function register(sources, byFeed) {
+  const added = [];
+  for (const s of sources) {
+    const id = key(s.feed);
+    if (!articleFeed(s.feed) || byFeed.has(id)) continue;
+    byFeed.set(id, s);
+    added.push(s);
+  }
+  return added;
+}
