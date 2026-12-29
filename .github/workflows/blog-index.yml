@@ -1,0 +1,79 @@
+name: Blog semantic index
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '50 0 * * *' # 08:50 Asia/Shanghai
+    - cron: '30 2 * * *' # catch late editions
+  push:
+    branches: [main]
+    paths: ['.github/workflows/blog-index.yml','collector/build-index.mjs','collector/package*.json','lib/search-model.ts','public/bekko-v1/**']
+concurrency:
+  group: blog-vector-index
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  index:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - working-directory: collector
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          node --experimental-strip-types build-index.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: blog-vectors
+          path: collector/.run/vectors.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+  publish:
+    needs: index
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: data
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: blog-vectors
+          path: inbox
+      - working-directory: data
+        run: |
+          set -eu
+          if git ls-remote --exit-code origin refs/heads/blog-index >/dev/null; then
+            git fetch --depth=1 origin refs/heads/blog-index
+            git switch -c blog-index FETCH_HEAD
+          else
+            git switch --orphan blog-index
+          fi
+          python -I - <<'PY'
+          import json,re,pathlib
+          text=pathlib.Path("../inbox/vectors.json").read_text()
+          data=json.loads(text)
+          if len(text)>8000000 or set(data)!={"model","rows"} or data["model"]!="bekko-static-v1-int8-128-zhixin1" or not data["rows"]:
+              raise ValueError("invalid model")
+          for key, vector in data["rows"]:
+              if not re.fullmatch(r"\d{4}-\d\d-\d\d:[a-z0-9-]{2,90}",key) or not re.fullmatch(r"[a-z0-9]{1,5}\.[A-Za-z0-9_-]{171}",vector):
+                  raise ValueError("invalid vector")
+          pathlib.Path("vectors.json").write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- vectors.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh vectors for published technical blogs'
+            git push origin HEAD:refs/heads/blog-index
+          fi
