@@ -1,0 +1,23 @@
+[
+  {
+    "repo": "alexmolas/ml-blogs",
+    "ref": "b31ae7a9247660d51a997e5835a470df6b02ef91",
+    "path": "README.md",
+    "bytes": 10976,
+    "sha256": "b76829164b602317fff9e9e6e5a384b4ce0ad1bf05f21f1280d3c28e2a3430ce"
+  },
+  {
+    "repo": "alexisdufresne/aiweekly-awesome-ai-eng-blogs",
+    "ref": "05be910ef298b8ef48531903f4b4d734bf96f14b",
+    "path": "ai_engineering_blogs.opml",
+    "bytes": 14082,
+    "sha256": "f1e7ea88e32b1a0aa1b67602320c54bc08f5e167091ab594bf243342967d9ddf"
+  },
+  {
+    "repo": "seyonv/agentic-reading-list",
+    "ref": "2307b50918fe769d46e6d6bb5be5bc7aeafbaeed",
+    "path": "data/reading_list.csv",
+    "bytes": 84346,
+    "sha256": "88dccfcf4efec65d5b9ace2db3fba9537a56acf296140161eb366b8edcba078a"
+  }
+]

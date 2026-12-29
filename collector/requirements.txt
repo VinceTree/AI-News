@@ -1,0 +1,37 @@
+certifi==2026.11.20
+    # via trafilatura
+charset-normalizer==3.5.3
+    # via
+    #   htmldate
+    #   trafilatura
+courlan==1.5.0
+    # via trafilatura
+dateparser==1.5.1
+    # via htmldate
+htmldate==1.11.0
+    # via trafilatura
+lxml==6.2.1
+    # via
+    #   htmldate
+    #   trafilatura
+python-dateutil==4.0.0
+    # via
+    #   dateparser
+    #   htmldate
+pytz==2026.6
+    # via dateparser
+regex==2026.12.31
+    # via dateparser
+trafilatura==2.4.0
+    # via -r requirements.in
+tzdata==2026.6
+    # via
+    #   python-dateutil
+    #   tzlocal
+tzlocal==5.4.5
+    # via dateparser
+urllib3==2.8.1
+    # via
+    #   courlan
+    #   htmldate
+    #   trafilatura
