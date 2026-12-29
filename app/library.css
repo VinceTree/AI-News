@@ -723,3 +723,47 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.semanticState {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  margin: 14px 0 20px;
+  padding: 11px 16px;
+  color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 5%, var(--panel));
+  border-radius: 10px;
+  font-size: 14px;
+}
+.semanticState span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+.semanticState small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.semanticState button {
+  color: var(--blue);
+  margin-left: auto;
+  font-size: 13px;
+}
+.semanticState button:hover {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .semanticState {
+    padding: 10px 12px;
+    gap: 4px 8px;
+  }
+  .semanticState small {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 22px;
+  }
+  .semanticState span {
+    font-size: 13px;
+  }
+}

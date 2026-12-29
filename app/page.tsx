@@ -281,7 +281,32 @@ export default function Home() {
     tab === "blog"
       ? new URLSearchParams(Object.entries(view).filter(([k, v]) => !!v && k !== "tab")).toString()
       : "";
-  const scope = mode + bookQuery;
+  const scope = mode + bookQuery + (mode === "search" ? q : "");
+  const phrase = (
+    !id && mode === "blog" && view.pane !== "作者库" && view.pane !== "技术分类"
+      ? view.text
+      : mode === "search" && !id
+        ? q
+        : ""
+  ).trim();
+  const [literal, setLiteral] = useState(false);
+  const [local, setLocal] = useState({ phrase: "", vector: "" });
+  const vector = !literal && phrase && local.phrase === phrase ? local.vector : "";
+  useEffect(() => {
+    if (!phrase || literal) return;
+    let active = true;
+    import("../lib/local-search")
+      .then((m) => m.embed(phrase))
+      .then((vector) => {
+        if (active) setLocal({ phrase, vector });
+      })
+      .catch(() => {
+        if (active) setLocal({ phrase, vector: "" });
+      });
+    return () => {
+      active = false;
+    };
+  }, [phrase, literal, bump]);
 
   const fetchData = useCallback(
     async (offset = 0) => {
@@ -290,14 +315,19 @@ export default function Home() {
       p.set("offset", String(offset));
       if (day) p.set("day", day);
       if (mode === "search") p.set("q", q);
+      if (vector) p.set("vec", vector);
       if (mode === "saved") p.set("saved", "1");
       setLoading(true);
       setProblem("");
       try {
-        const r = await fetch((mode === "blog" ? "/api/library?" : "/api/brief?") + p, {
-          cache: "no-store",
-        });
-        if (!r.ok) throw Error("加载失败");
+        const request = () =>
+          fetch((mode === "blog" ? "/api/library?" : "/api/brief?") + p, { cache: "no-store" });
+        let r = await request().catch(() => undefined);
+        if (!r?.ok && vector && serial === sequence.current) {
+          p.delete("vec");
+          r = await request();
+        }
+        if (!r?.ok) throw Error("加载失败");
         const next: Edition & Partial<Catalog> = await r.json();
         if (serial === sequence.current) setLoadedMode(scope);
         if (serial === sequence.current)
@@ -310,7 +340,7 @@ export default function Home() {
         if (serial === sequence.current) setLoading(false);
       }
     },
-    [day, mode, q, bookQuery, scope],
+    [day, mode, q, bookQuery, scope, vector],
   );
   useEffect(() => {
     const loadURL = () => {
@@ -426,6 +456,7 @@ export default function Home() {
         )}
         {a.kind === "blog" && (
           <span className="network">
+            {a.semanticMatch ? "语义相关 · " : ""}
             {a.skill} · {a.language}
           </span>
         )}
@@ -633,7 +664,9 @@ export default function Home() {
       void fetchData(data.items.length);
   }, [id, data, selected, loading, problem, mode, fetchData]);
   const cov = data?.coverage;
-  const dates = [...new Set([...(data?.dates || []), ...(data ? [data.day] : [])])].sort(dateSort);
+  const dates = [...new Set([...(data?.dates || []), ...(data?.day ? [data.day] : [])])].sort(
+    dateSort,
+  );
   const old = data?.day !== data?.target;
   const articlePicker = (a: Article) => go({ ...view, id: a.id }, true, true);
   const changeFilter = (t: string, cat: string) =>
@@ -680,7 +713,7 @@ export default function Home() {
             {tab !== "blog" && (
               <label className="dates">
                 <CalendarDays />
-                <span>{data ? dayString(data.day) : "历史日报"}</span>
+                <span>{data?.day ? dayString(data.day) : "历史日报"}</span>
                 <ChevronDown />
                 <select
                   aria-label="历史日报"
@@ -727,6 +760,30 @@ export default function Home() {
             <ArrowLeft />
             返回{history.state?.child ? "上页" : tab === "blog" ? "AI 技术博客" : "日报总览"}
           </button>
+        )}
+        {phrase && (
+          <div className="semanticState" role="status">
+            <span>
+              <Sparkles size={15} />
+              {literal
+                ? "仅按关键词匹配"
+                : local.phrase !== phrase
+                  ? "正在本机匹配相关博客…"
+                  : !vector
+                    ? "本地模型不可用，已保留关键词结果"
+                    : loading
+                      ? "正在合并相关博客…"
+                      : data?.semantic
+                        ? "博客语义搜索" + (data.semantic.backup ? " · 备用索引" : "")
+                        : "已保留关键词结果"}
+            </span>
+            {!literal && data?.semantic && (
+              <small>{mode === "search" ? "新闻与论文按关键词匹配" : "同时保留关键词命中"}</small>
+            )}
+            <button type="button" onClick={() => setLiteral(!literal)}>
+              {literal ? "开启语义搜索" : "只看关键词"}
+            </button>
+          </div>
         )}
         {problem ? (
           <div className="empty">
@@ -915,7 +972,9 @@ export default function Home() {
                       : "没有符合条件的文章。"
                     : !tier && !topic
                       ? tab === "search"
-                        ? "没有找到相关内容。"
+                        ? !literal && local.phrase !== phrase
+                          ? "正在查找相关博客…"
+                          : "没有找到相关内容。"
                         : "暂无已核实条目。"
                       : "当前筛选下没有条目。"}
                 {(tier || topic || filter) && (

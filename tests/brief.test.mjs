@@ -699,3 +699,98 @@ test("原始文件服务失效时从同仓库读取，绝不跟随重定向", as
   };
   assert.equal((await intake(day, null, req)).ready, true);
 });
+
+import { unpack, similar, modelName } from "../lib/search-model.ts";
+import { fuse } from "../lib/fuse.ts";
+
+test("语义结果合并后分页，关键词优先，别名与手动等级仍可筛选", () => {
+  const rows = Array.from({ length: 22 }, (_, i) => ({
+    ...sample,
+    id: "doc-" + i,
+    title: i === 0 ? "xyzzytext" : "其他文章",
+    blog: { ...sample.blog, by: i === 21 ? ["贝塔"] : ["A"] },
+  }));
+  const scores = new Map(rows.map((a, i) => [a.id, 0.4 + i / 50]));
+  const search = (filter = {}, hits = scores) =>
+    selectBooks(
+      rows,
+      new URLSearchParams({ pane: "全部文章", text: "xyzzytext", ...filter }),
+      [p1],
+      Date.now(),
+      hits,
+    );
+  const first = search(),
+    next = search({ offset: "18" });
+  assert.equal(first.total, 22);
+  assert.deepEqual(
+    first.selected.slice(0, 2).map((a) => a.id),
+    ["doc-0", "doc-21"],
+  );
+  assert.equal(first.semanticIds.length, 17);
+  assert.equal(next.semanticIds.length, 4);
+  assert.equal(new Set([...first.selected, ...next.selected].map((a) => a.id)).size, 22);
+  assert.deepEqual(search({ who: "B", rank: "观察" }).semanticIds, ["doc-21"]);
+  assert.equal(search({ who: "B", lang: "中文" }).total, 0);
+  assert.equal(search({}, new Map()).total, 1);
+});
+test("索引只接受同一模型，损坏或零向量可安全回退", () => {
+  const table = JSON.parse(
+    readFileSync(new URL("../lib/starter-vectors.json", import.meta.url), "utf8"),
+  );
+  assert.equal(table.model, modelName);
+  const [id, vec] = table.rows[0];
+  assert.ok(similar(vec, table).has(id));
+  assert.equal(similar(vec, { ...table, model: "old" }).size, 0);
+  assert.equal(similar("bad", table).size, 0);
+  assert.equal(unpack("0." + Buffer.alloc(128, 128).toString("base64url")), undefined);
+  assert.ok(table.rows.every(([, v]) => unpack(v)?.v.length === 128));
+});
+test("混合检索以少见术语区分语义接近的博客", () => {
+  const docs = [
+    { id: "a", title: "分块探索", short: "检索开销" },
+    { id: "b", title: "分块探索", short: "向量索引的召回率" },
+  ];
+  const hits = fuse(
+    "怎么优化向量索引的召回率",
+    docs,
+    new Map([
+      ["a", 0.6],
+      ["b", 0.59],
+    ]),
+  );
+  assert.deepEqual([...hits.keys()], ["b", "a"]);
+});
+test("全站搜索分开合并精确结果与博客，并在分页前排除重复和跨栏目向量", () => {
+  const code = readFileSync(new URL("../lib/storage.ts", import.meta.url), "utf8");
+  const sql = code.match(/SELECT id,day,payload,semantic FROM \([\s\S]*?OFFSET \?3/)[0];
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("CREATE TABLE articles(id TEXT PRIMARY KEY,day TEXT,lookup TEXT,payload TEXT)");
+    for (const [id, kind, lookup] of [
+      ["a", "blog", "abc"],
+      ["b", "paper", "abc"],
+      ["c", "news", "else"],
+      ["d", "blog", "else"],
+      ["e", "paper", "else"],
+    ])
+      db.prepare("INSERT INTO articles VALUES(?,?,?,?)").run(
+        id,
+        "2026-02-03",
+        lookup,
+        JSON.stringify({ kind }),
+      );
+    const result = db
+      .prepare(sql)
+      .all({ "?1": "abc", "?2": JSON.stringify(["a", "e", "c", "d", "nonexistent"]), "?3": 0 });
+    assert.deepEqual(
+      result.map((r) => [r.id, r.semantic]),
+      [
+        ["a", 0],
+        ["b", 0],
+        ["d", 1],
+      ],
+    );
+  } finally {
+    db.close();
+  }
+});

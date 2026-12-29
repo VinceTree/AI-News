@@ -1,3 +1,4 @@
+import { semanticHits } from "../../../lib/semantic-server";
 import { env } from "cloudflare:workers";
 import { db, reader, result } from "../../../lib/storage";
 import { digests, profiles } from "../../../lib/books-server";
@@ -29,7 +30,7 @@ export async function GET(req: Request) {
     });
   }
   if ((p.get("text")?.length || 0) > 120) return result({ error: "关键词过长" }, 400);
-  const [rows, authors, fav] = await Promise.all([
+  const [rows, authors, fav, matches] = await Promise.all([
     digests(!!p.get("text")),
     profiles(),
     uid
@@ -38,8 +39,15 @@ export async function GET(req: Request) {
           .bind(uid)
           .all<{ article: string }>()
       : null,
+    p.get("text") && !p.get("id") ? semanticHits(p) : undefined,
   ]);
-  const { selected, people, ...summary } = selectBooks(rows, p, authors);
+  const { selected, people, semanticIds, ...summary } = selectBooks(
+    rows,
+    p,
+    authors,
+    Date.now(),
+    matches?.scores,
+  );
   const records = selected.length
     ? (
         await sql
@@ -53,9 +61,16 @@ export async function GET(req: Request) {
       ).results
     : [];
   const indexed = new Map(records.map((r) => [r.id, JSON.parse(r.payload)]));
-  const items = selected.map((a) => ({ ...indexed.get(a.id), blog: a.blog, id: a.id, day: a.day }));
+  const items = selected.map((a) => ({
+    ...indexed.get(a.id),
+    blog: a.blog,
+    id: a.id,
+    day: a.day,
+    semanticMatch: semanticIds.includes(a.id) || undefined,
+  }));
   return result({
     ...summary,
+    semantic: matches?.status,
     items,
     people: people.map(({ cursor, ...publicData }) => publicData),
     canEdit: ownerAccess(req, owner()),

@@ -1,3 +1,5 @@
+import { fuse } from "./fuse";
+import { semanticHits } from "./semantic-server";
 import { env } from "cloudflare:workers";
 import {
   mergeEntry,
@@ -57,6 +59,15 @@ export async function load(req: Request): Promise<Edition> {
   const fav = p.get("saved") === "1";
   const studio = p.get("studio") === "1";
   const library = p.get("library") === "1" || studio;
+  const matches = q && !library && !fav ? await semanticHits(p) : undefined;
+  if (q && matches?.scores.size) {
+    const titles = await sql
+      .prepare(
+        "SELECT id,json_extract(payload,'$.title') as title,json_extract(payload,'$.short') as short,json_extract(payload,'$.original') as original FROM articles WHERE json_extract(payload,'$.kind')='blog'",
+      )
+      .all<{ id: string; title: string; short: string; original: string }>();
+    matches.scores = fuse(q, titles.results, matches.scores);
+  }
   const query = fav
     ? sql
         .prepare(
@@ -69,28 +80,49 @@ export async function load(req: Request): Promise<Edition> {
             `SELECT id,day,payload FROM articles WHERE json_extract(payload,'$.kind')='blog' AND json_extract(payload,'$.workshop') IS ${studio ? "NOT" : ""} NULL ORDER BY json_extract(payload,'$.classicDate') IS NOT NULL, coalesce(json_extract(payload,'$.classicDate'),day) DESC, id LIMIT 101 OFFSET ?`,
           )
           .bind(offset)
-      : q
+      : matches && q
         ? sql
             .prepare(
-              "SELECT id,day,payload FROM articles WHERE instr(lookup,?)>0 ORDER BY day DESC,id LIMIT 101 OFFSET ?",
+              `
+       SELECT id,day,payload,semantic FROM (
+          SELECT id,day,payload,0 AS semantic,0 AS position FROM articles WHERE instr(lookup,?1)>0
+          UNION ALL
+          SELECT a.id,a.day,a.payload,1 AS semantic,s.key AS position
+          FROM json_each(?2) s JOIN articles a ON a.id=s.value
+          WHERE json_extract(a.payload,'$.kind')='blog' AND instr(a.lookup,?1)=0
+       ) ORDER BY semantic,position,day DESC,id LIMIT 101 OFFSET ?3`,
             )
-            .bind(q, offset)
-        : sql
-            .prepare(
-              "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL ORDER BY id",
-            )
-            .bind(day);
-  const rows = (await query.all<{ id: string; day: string; payload: string }>()).results;
+            .bind(q, JSON.stringify([...matches.scores.keys()]), offset)
+        : q
+          ? sql
+              .prepare(
+                "SELECT id,day,payload FROM articles WHERE instr(lookup,?)>0 ORDER BY day DESC,id LIMIT 101 OFFSET ?",
+              )
+              .bind(q, offset)
+          : sql
+              .prepare(
+                "SELECT id,day,payload FROM articles WHERE day=? AND json_extract(payload,'$.classicDate') IS NULL ORDER BY id",
+              )
+              .bind(day);
+  const rows = (await query.all<{ id: string; day: string; payload: string; semantic?: number }>())
+    .results;
   const hasMore = !!(q || fav || library) && rows.length > 100;
   const items: Article[] = (hasMore ? rows.slice(0, 100) : rows).map((r) => ({
     ...JSON.parse(r.payload),
     id: r.id,
     day: r.day,
+    ...(r.semantic ? { semanticMatch: true } : {}),
   }));
-  if (!fav) items.sort(order);
+  if (!fav)
+    items.sort((a, b) =>
+      a.semanticMatch || b.semanticMatch
+        ? Number(!!a.semanticMatch) - Number(!!b.semanticMatch)
+        : order(a, b),
+    );
   return {
     day,
     dates,
+    semantic: matches?.status,
     items,
     hasMore,
     favorites: bookmarks,

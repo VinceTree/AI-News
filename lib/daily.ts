@@ -379,8 +379,9 @@ export function allowedEdition(i: z.infer<typeof issue>, standalone: boolean, no
 }
 export type Entry = z.infer<typeof entry>;
 export type Coverage = z.infer<typeof coverage>;
-export type Article = Entry & { day: string; id: string };
+export type Article = Entry & { semanticMatch?: boolean; day: string; id: string };
 export type Edition = {
+  semantic?: { indexed: number; backup: boolean };
   day: string;
   dates: string[];
   items: Article[];

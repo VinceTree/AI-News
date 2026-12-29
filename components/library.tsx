@@ -315,7 +315,7 @@ export function Library({
         type="search"
         maxLength={80}
         aria-label={directory ? "搜索作者" : "检索博客"}
-        placeholder={directory ? "搜索作者、方向或项目" : "搜索文章、作者、技术…"}
+        placeholder={directory ? "搜索作者、方向或项目" : "搜作者、技术，或直接提问…"}
       />
       <button type="submit">搜索</button>
     </form>
@@ -364,6 +364,7 @@ export function Library({
             {a.topic}
           </strong>
           <span>
+            {a.semanticMatch ? "语义相关 · " : ""}
             {b.format} · {a.skill} · {a.language}
             {!!b.recommendations?.length && (
               <> · {new Set(b.recommendations.map((r) => r.name)).size} 位博主推荐</>

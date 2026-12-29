@@ -1,3 +1,4 @@
+import { fuse } from "./fuse";
 import { z } from "zod";
 import { type BlogInfo, type Article, dayAt, daySchema, decay } from "./daily";
 export const grades = ["核心", "优质", "观察"] as const;
@@ -192,6 +193,7 @@ export function selectBooks(
   params: URLSearchParams,
   profiles: (Profile & { manual: Grade | null })[],
   now = Date.now(),
+  semantic = new Map<string, number>(),
 ) {
   const { people, topics, languages } = buildIndex(rows, profiles);
   const peopleMap = new Map(people.map((p) => [p.name, p]));
@@ -227,6 +229,8 @@ export function selectBooks(
   const offset = Math.max(0, Number.parseInt(get("offset")) || 0);
   const daily = section === "每日精选" && !author;
   const day = get("day") || latest;
+  if (q && semantic.size) semantic = fuse(q, rows, semantic);
+  const extra = new Set<string>();
   const filtered = rows.filter((a) => {
     if (id) return id === a.id;
     const b = a.blog!;
@@ -266,8 +270,10 @@ export function selectBooks(
         .join(" ")
         .toLowerCase()
         .includes(q)
-    )
-      return false;
+    ) {
+      if (!semantic.has(a.id)) return false;
+      extra.add(a.id);
+    }
     return b.by.some((n) => {
       const p = peopleMap.get(n);
       return (
@@ -289,7 +295,9 @@ export function selectBooks(
           ? pub(y.a).localeCompare(pub(x.a))
           : sort === "最近更新"
             ? fresh(y.a).localeCompare(fresh(x.a))
-            : y.score - x.score) ||
+            : Number(extra.has(x.a.id)) - Number(extra.has(y.a.id)) ||
+              (q ? (semantic.get(y.a.id) || 0) - (semantic.get(x.a.id) || 0) : 0) ||
+              y.score - x.score) ||
         pub(y.a).localeCompare(pub(x.a)) ||
         x.a.id.localeCompare(y.a.id),
     );
@@ -303,6 +311,10 @@ export function selectBooks(
     dates,
     size: rows.length,
     total: ranked.length,
+    semanticIds: ranked
+      .slice(start, start + 18)
+      .filter((x) => extra.has(x.a.id))
+      .map((x) => x.a.id),
     hasMore: start + 18 < ranked.length,
     selected: ranked.slice(start, start + 18).map((x) => x.a),
   };
