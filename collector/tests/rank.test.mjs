@@ -77,3 +77,33 @@ test("reposts remain reviewable without changing authors, dates or recommendatio
   assert.equal(ref.reviewLevel, "核验");
   assert.equal(ranked.find((r) => r.url === "review").reviewLevel, "核验");
 });
+
+test("reuses matching ID and content only, dropping deleted and non-blog documents", async () => {
+  const encode = await encoder();
+  const rows = ["a", "b", "c", "d"].map((id) => ({ kind: "blog", id, title: "学习智能体 " + id }));
+  const old = new Map(),
+    next = new Map(),
+    log = [];
+  await build(rows, encode, new Map(), old);
+  const edited = [
+    rows[0],
+    { ...rows[1], short: "新增评估" },
+    { ...rows[2], kind: "news" },
+    { ...rows[3], id: "e" },
+  ];
+  const actual = await build(
+    edited,
+    (text) => {
+      log.push(text);
+      return encode(text);
+    },
+    old,
+    next,
+  );
+  assert.equal(log.length, 2);
+  assert.deepEqual([...next.keys()], ["a", "b", "e"]);
+  assert.deepEqual(actual, await build(edited, encode));
+  next.get("a").vector = "bad";
+  const repaired = await build(edited, encode, next);
+  assert.deepEqual(repaired, actual);
+});

@@ -19,6 +19,6 @@ quality 的六个维度依次是原创、深度、证据、复现、实用、结
 
 ## 博客向量与回归测试
 
-在本目录运行 `node --experimental-strip-types build-index.mjs` 从站点公开博客生成 .run/vectors.json。北京时间 08:50 和 10:30 执行，同一套分词和编码用于浏览器查询。克隆后另行部署时需在 build-index.mjs、站点 lib/semantic-server.ts 及工作流中检查站点与仓库位置，重新生成 lib/starter-vectors.json。
+在本目录运行 `node --experimental-strip-types build-index.mjs` 从站点公开博客生成 .run/vectors.json。北京时间 08:50 和 10:30 执行，同一套分词和编码用于浏览器查询。Actions 缓存只保留公开条目的编号、输入摘要和向量。按编号、模型和输入摘要复用未变的向量，移除下架文章，缓存丢失时全量重建。克隆后另行部署时需在 build-index.mjs、站点 lib/semantic-server.ts 及工作流中检查站点与仓库位置，重新生成 lib/starter-vectors.json。
 
-运行 `node --experimental-strip-types evaluate.mjs` 读取当前公开博客，重建索引后评估 [问题集](evaluation/questions.json)。也可将全部博客对象的 JSON 数组放入 .run/bench/posts.json 后追加 `--cached` 离线复跑。每题指定一篇目标文章，统计混合检索前五名命中数。初始 87 篇中两组为 16/16 和 10/12。两组都用于调试，仅用于回归比较。语料增删和索引版本都会改变结果。该测试不评估采编质量或网页筛选。
+运行 `node --experimental-strip-types evaluate.mjs` 读取当前公开博客，重建索引后评估 [问题集](evaluation/questions.json)。也可将全部博客对象的 JSON 数组放入 .run/bench/posts.json 后追加 `--cached` 离线复跑。每题指定一篇目标文章，统计混合检索前五和前十名的目标命中数。初始 87 篇中两组为 16/16 和 10/12。两组都用于调试，仅用于回归比较。语料增删和索引版本都会改变结果。该测试不评估采编质量或网页筛选。

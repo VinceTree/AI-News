@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { Tokenizer } from "@huggingface/tokenizers";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { makeEncoder, searchText, modelName } from "../lib/search-model.ts";
+import { makeEncoder, searchText, modelName, unpack } from "../lib/search-model.ts";
 import { close, get } from "./net.mjs";
 export async function encoder() {
   const root = new URL("../public/bekko-v1/", import.meta.url);
@@ -36,12 +37,20 @@ export async function posts() {
     }
   }
 }
-export async function build(articles, encode) {
+export async function build(articles, encode, previous = new Map(), next = new Map()) {
   const rows = [];
   for (const a of articles) {
     if (a.kind !== "blog") continue;
-    const vector = await encode(searchText(a));
-    if (vector) rows.push([a.id, vector]);
+    const input = searchText(a);
+    const hash = createHash("sha256")
+      .update(modelName + "\0" + input)
+      .digest("hex");
+    const hit = previous.get(a.id);
+    const vector = hit?.hash === hash && unpack(hit.vector) ? hit.vector : await encode(input);
+    if (vector) {
+      rows.push([a.id, vector]);
+      next.set(a.id, { hash, vector });
+    }
   }
   rows.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   if (!rows.length) throw Error("empty index");
@@ -52,10 +61,37 @@ if (
   import.meta.url === (await import("node:url")).pathToFileURL(process.argv[1]).href
 ) {
   try {
-    const table = await build(await posts(), await encoder());
+    const file = ".run/vector-cache.json";
+    let previous = new Map(),
+      encode;
+    const next = new Map();
+    try {
+      previous = new Map(JSON.parse(await readFile(file, "utf8")));
+    } catch {
+      /* first run / cache expired */
+    }
+    let changed = 0;
+    const table = await build(
+      await posts(),
+      async (text) => {
+        changed++;
+        encode ??= await encoder();
+        return encode(text);
+      },
+      previous,
+      next,
+    );
     await mkdir(".run", { recursive: true });
     await writeFile(".run/vectors.json", JSON.stringify(table) + "\n");
-    console.log("blog vectors", table.rows.length);
+    await writeFile(file, JSON.stringify([...next]));
+    console.log(
+      "blog vectors",
+      table.rows.length,
+      "encoded",
+      changed,
+      "reused",
+      table.rows.length - changed,
+    );
   } finally {
     await close();
   }
