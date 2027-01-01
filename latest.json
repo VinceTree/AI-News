@@ -1,186 +1,176 @@
 {
   "schema": 1,
-  "day": "2026-12-30",
-  "snapshot": "2026-12-30-52890219093-1",
-  "generatedAt": "2026-12-31T02:58:56.257Z",
+  "day": "2026-12-31",
+  "snapshot": "2026-12-31-53079864628-1",
+  "generatedAt": "2027-01-01T03:06:26.753Z",
   "stats": {
     "semanticEnabled": true,
-    "assessed": 95,
-    "potentialReposts": 0,
-    "deepCandidates": 9,
+    "assessed": 82,
+    "potentialReposts": 1,
+    "deepCandidates": 3,
     "profiles": 67,
     "profilesRead": true,
     "known": 97,
     "personalSeeds": 59,
     "opmlSeeds": 78,
     "readingSeeds": 216,
-    "attempted": 139,
-    "read": 124,
-    "failed": 40,
-    "priorFeedMatches": 24,
-    "additionalDaily": 9,
-    "unindexedDaily": 24,
-    "dynamicFeeds": 13,
-    "dayCandidates": 29,
+    "attempted": 136,
+    "read": 121,
+    "failed": 37,
+    "priorFeedMatches": 17,
+    "additionalDaily": 5,
+    "unindexedDaily": 17,
+    "dynamicFeeds": 11,
+    "dayCandidates": 17,
     "review": 5,
     "feedErrors": 15,
     "rediscovered": 1,
-    "archive": 233,
-    "related": 77,
-    "authors": 98,
-    "analyzed": 95,
-    "merged": 15
+    "archive": 226,
+    "related": 74,
+    "authors": 93,
+    "analyzed": 82,
+    "merged": 13
   },
   "pieces": [
     {
       "name": "daily-0.json",
-      "count": 24,
-      "sha256": "8b8b8248b3605a6bee5c064b1397a46a06a920d3465aeb6d13a8f3dc02f58e30"
-    },
-    {
-      "name": "daily-1.json",
-      "count": 5,
-      "sha256": "356bc8339fc3d11c315cc8de60754b3cd622a00bc2ba7d5ee662bab054789ddb"
+      "count": 17,
+      "sha256": "6eddaba9873bce0e3cf398071441cf8cd74f9ff94da9b67acbccbc41eed2bda4"
     },
     {
       "name": "review-0.json",
       "count": 5,
-      "sha256": "2f006dacf1ef69019ec3728ba3e9e60488a7000c120b045f1fc6e0710ff39863"
+      "sha256": "861d4b1ab886f33ad75d552883687961bf166bab87f132c83899bc7fe151dff9"
     },
     {
       "name": "related-0.json",
       "count": 24,
-      "sha256": "2f8fb48ac785575a4694e30dd340b82e16d0cd4eef4c1c36995f36889481f226"
+      "sha256": "8008d0ee1b1c27479f89cae3573be77f07d899ac8e4d0960cc7c3a3cb776492a"
     },
     {
       "name": "related-1.json",
       "count": 24,
-      "sha256": "3c559c0dc771b20c055d3f4ce6cdbdd380a58ffdcdfec8b016c83c8d9a6f0f70"
+      "sha256": "c4ef9c1484cdc207efddc7b67571f8a2a69ea7781cb0592a8cb9293ef339ec81"
     },
     {
       "name": "related-2.json",
       "count": 24,
-      "sha256": "6cebb85943d08915bb4d344148078c9ab064d222d3a31bf1083efaaaa51bf983"
+      "sha256": "b2f0ce566e79a188cb10d2bdf2298edfc73b1d1619cc3048c910d9f91045e783"
     },
     {
       "name": "related-3.json",
-      "count": 5,
-      "sha256": "75be41ee24064058dd92711b1579aede541a6bd5fabffaec2d4a59f1c60da169"
+      "count": 2,
+      "sha256": "b6eedaf102742e78cdd00546289d1d6828d325313146a41f2c227d283de3474f"
     },
     {
       "name": "history-0.json",
       "count": 24,
-      "sha256": "815af9ad195642c193b23c5e6c6de9aa872d4f5c72b083359cf34bd3cca5911e"
+      "sha256": "36d771e0b02954e293e2a0da9e1f5565536465fa39667ab3c446e5be07808d8d"
     },
     {
       "name": "history-1.json",
       "count": 24,
-      "sha256": "f1e06ce14492e0dbc220ea0cc9f9ab00c31429a22666cdb92c543ff39c2aedb5"
+      "sha256": "4d949e86edb44555ac1af9f444c5ad482a266ffc9a6e5897864e9f76cc61e78e"
     },
     {
       "name": "history-2.json",
       "count": 24,
-      "sha256": "b805ef1761b563f2dc00632eb6b101e745fa6497bb4f2ae3b86d65fe1f4be75e"
+      "sha256": "affb242e50a507825a01d996710e50542093db5d643203ebcd7f8b4242e11d26"
     },
     {
       "name": "history-3.json",
       "count": 24,
-      "sha256": "dba7fc772419ec1f7698327d43614b3ec1aec4af32ebf7a21676de41bbff80ca"
+      "sha256": "66e463a7a90d45762fef1b16fa8da25b19b2024b934f0956fb98864ff79cea06"
     },
     {
       "name": "history-4.json",
       "count": 24,
-      "sha256": "30cc2170e6787faed48f11ace173147e4b23e204e13750599595c9059ac88fcf"
+      "sha256": "8323f983d2514c1dac9fd3ad6fe234b939e47c164bb9eff1dad1e5b060e9dd31"
     },
     {
       "name": "history-5.json",
       "count": 24,
-      "sha256": "094bf552b29fb839850f612a776cbdc8551c12b27f9ebb69b299e4534a3fc51b"
+      "sha256": "5f0af865a2045bb487d1263e420ea4e361814fefc18686e79942906de0e96393"
     },
     {
       "name": "history-6.json",
       "count": 24,
-      "sha256": "fbe59efd71bd566aeb0e1781aec019d4661f5cccc9da5cd83955ec19bfd64010"
+      "sha256": "4e6930b94a0982e18dcd6d8f585d9c5418a267ed3c74b3265fb7b65458aafcc5"
     },
     {
       "name": "history-7.json",
       "count": 24,
-      "sha256": "848e39b6f2e52e98d3bfc1a16f67a7fdf9c3420b5a194ec0146996cf88509de6"
+      "sha256": "b36dd8ff4ec12f098bb0e9b0b16e2217f824f792a3c7ca5ebef6d2f953d6ecb0"
     },
     {
       "name": "history-8.json",
       "count": 24,
-      "sha256": "64a639fea9f1e867f0e3d20670a872590d3cd6044bcf08de5a09e9468e59086f"
+      "sha256": "9b8e1e1925867e38108eac057f403fc0d183c92f88555f671a6fcbde7e5499cb"
     },
     {
       "name": "history-9.json",
-      "count": 17,
-      "sha256": "1d5e95ee3256d3d07daba31f3cb009e0b72b409ca5c2b5c603f5a096edfff51e"
+      "count": 10,
+      "sha256": "e147a673a2440e26d06645b112fbd2c1270dc86fe40d451cd6d9511c9f0a5da9"
     },
     {
       "name": "authors-0.json",
       "count": 24,
-      "sha256": "82b1de3b0136d7e8d4fa3a0310da6c93a8ea77372d36b14e873312b5fed146f3"
+      "sha256": "079e04d75f502353c3102bd564f9139c31aaf43b81e3fdf1a23214bcd8b4a8eb"
     },
     {
       "name": "authors-1.json",
       "count": 24,
-      "sha256": "2f79bd3325758fd492f33658f630fc79791ab2319e8dba0372c68e25f07cf157"
+      "sha256": "b2ab5747b54b655a4be6eebcbf2cbda9460fc6a48361301f71adb909be324ae0"
     },
     {
       "name": "authors-2.json",
       "count": 24,
-      "sha256": "9ca736f7e4b53df3ee98d2e1789280a9ffa660d8cae694698874a28b57c62f9f"
+      "sha256": "42bfa5153cc75c66ccb66176ccbb67ed459ea57e3d9bdbc08896e1004cbcc9e6"
     },
     {
       "name": "authors-3.json",
-      "count": 24,
-      "sha256": "d1a34f406284640a8d89602b42b27dfd3e94a417434ba15f76f897ab24cafec7"
-    },
-    {
-      "name": "authors-4.json",
-      "count": 2,
-      "sha256": "6add388b82897a0ef62706f26e3228986fd6049fdee7cc4af9b750c726439719"
+      "count": 21,
+      "sha256": "b609910d379478cf1c7142fb54684cf36b3d204d50f00255c45f19763279aa2a"
     },
     {
       "name": "coverage-0.json",
       "count": 24,
-      "sha256": "57b6a71af5d26cad9261740e17255af7f20e56df64934a1c3a3b295cc8c49aae"
+      "sha256": "1e42967a3eb18cfaf4a2821272179ffc1cba9c5da0bf21a93e0f51e7ff559fc9"
     },
     {
       "name": "coverage-1.json",
       "count": 24,
-      "sha256": "aaeafe8883abd6f0df06c5a13efc96f40da4691f61bd027c08368f5a877db34c"
+      "sha256": "f69c66aa8b69f9b5221b8d24dddd21917718bedbf0b50f65256e31c53ea493f0"
     },
     {
       "name": "coverage-2.json",
       "count": 24,
-      "sha256": "4b1ecf8d707cb0f83cf31555c09aaaee5e69819a7e13b197ff42a878434b9180"
+      "sha256": "4f66555b6e8fad2ce1f66208ccfded840ac2cdf1bf1477ad284566c957ef4cf0"
     },
     {
       "name": "coverage-3.json",
       "count": 24,
-      "sha256": "c7f363b9c1f86eec937514d8d28060d9bd0356da2823872b0ceaa3e03d0df68a"
+      "sha256": "8749805100901ada6b46e87e2459aca4e32a9c4dc468ef279494562883f220c4"
     },
     {
       "name": "coverage-4.json",
       "count": 24,
-      "sha256": "00c571ca431cd6aa0650f6e028465b7a55afcfdb7883bbd31f7e444652c03702"
+      "sha256": "86d2b17da6f37423f1090ad0f9d933da976c4f2cfb25105dac534434669b09ac"
     },
     {
       "name": "coverage-5.json",
-      "count": 4,
-      "sha256": "a3522bfa4389704bead7dcc949fd110e68c6affad2c29d27b16b501dbf081d5d"
+      "count": 1,
+      "sha256": "e7dedbeb94d195c64d4bd9bbccd7cb116060e5f29bd4bb78ff900fb52ca5d3e1"
     },
     {
       "name": "failures-0.json",
       "count": 24,
-      "sha256": "5481daff19f7802898008009797b679f98fa8cb20be6dc9ffc79f94fed8da8c4"
+      "sha256": "16c4dba684c8f6867e81ea7a315e99fbc710efbd1e4a11dff56764f69fc1e77f"
     },
     {
       "name": "failures-1.json",
-      "count": 16,
-      "sha256": "23a1fd6ef5a98932998b6a0e684173607910ebbe532a6f9afc9621aec3f7b48b"
+      "count": 13,
+      "sha256": "644a1196405c7e615cb2bcbe70c486e9d1ef173ea081d322702622b08940c9bc"
     }
   ]
 }
