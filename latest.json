@@ -1,176 +1,166 @@
 {
   "schema": 1,
-  "day": "2026-12-31",
-  "snapshot": "2026-12-31-53079864628-1",
-  "generatedAt": "2027-01-01T03:06:26.753Z",
+  "day": "2027-01-01",
+  "snapshot": "2027-01-01-53238302556-1",
+  "generatedAt": "2027-01-02T02:52:42.880Z",
   "stats": {
     "semanticEnabled": true,
-    "assessed": 82,
-    "potentialReposts": 1,
-    "deepCandidates": 3,
-    "profiles": 67,
+    "assessed": 81,
+    "potentialReposts": 0,
+    "deepCandidates": 4,
+    "profiles": 68,
     "profilesRead": true,
-    "known": 97,
+    "known": 104,
     "personalSeeds": 59,
     "opmlSeeds": 78,
     "readingSeeds": 216,
-    "attempted": 136,
-    "read": 121,
-    "failed": 37,
-    "priorFeedMatches": 17,
-    "additionalDaily": 5,
-    "unindexedDaily": 17,
-    "dynamicFeeds": 11,
-    "dayCandidates": 17,
-    "review": 5,
-    "feedErrors": 15,
-    "rediscovered": 1,
-    "archive": 226,
-    "related": 74,
-    "authors": 93,
-    "analyzed": 82,
-    "merged": 13
+    "attempted": 141,
+    "read": 125,
+    "failed": 41,
+    "priorFeedMatches": 21,
+    "additionalDaily": 2,
+    "unindexedDaily": 11,
+    "dynamicFeeds": 14,
+    "dayCandidates": 18,
+    "review": 9,
+    "feedErrors": 16,
+    "rediscovered": 2,
+    "archive": 229,
+    "related": 40,
+    "authors": 92,
+    "analyzed": 81,
+    "merged": 22
   },
   "pieces": [
     {
       "name": "daily-0.json",
-      "count": 17,
-      "sha256": "6eddaba9873bce0e3cf398071441cf8cd74f9ff94da9b67acbccbc41eed2bda4"
+      "count": 18,
+      "sha256": "5ddc0c4c730266469da289dd49d56398bb27f455621436f93b0996a579ff1da5"
     },
     {
       "name": "review-0.json",
-      "count": 5,
-      "sha256": "861d4b1ab886f33ad75d552883687961bf166bab87f132c83899bc7fe151dff9"
+      "count": 9,
+      "sha256": "f3aa68ace3df343fcf76b6829978dc919dc77cfb5ffbdacd3e9806d8c5876175"
     },
     {
       "name": "related-0.json",
       "count": 24,
-      "sha256": "8008d0ee1b1c27479f89cae3573be77f07d899ac8e4d0960cc7c3a3cb776492a"
+      "sha256": "b1e2c4f1e30e651c85348238131ee00605364208b58629ff65c2c6bc134283df"
     },
     {
       "name": "related-1.json",
-      "count": 24,
-      "sha256": "c4ef9c1484cdc207efddc7b67571f8a2a69ea7781cb0592a8cb9293ef339ec81"
-    },
-    {
-      "name": "related-2.json",
-      "count": 24,
-      "sha256": "b2f0ce566e79a188cb10d2bdf2298edfc73b1d1619cc3048c910d9f91045e783"
-    },
-    {
-      "name": "related-3.json",
-      "count": 2,
-      "sha256": "b6eedaf102742e78cdd00546289d1d6828d325313146a41f2c227d283de3474f"
+      "count": 16,
+      "sha256": "4ffd3048ee143773d8b51a757853f5f7386b1b628c745bd8c2b4b56380e5e91f"
     },
     {
       "name": "history-0.json",
       "count": 24,
-      "sha256": "36d771e0b02954e293e2a0da9e1f5565536465fa39667ab3c446e5be07808d8d"
+      "sha256": "f5ebc69268ac0f84e182afb62d5b76dfaf45d9eb02d875f72dcc3847a06ce94b"
     },
     {
       "name": "history-1.json",
       "count": 24,
-      "sha256": "4d949e86edb44555ac1af9f444c5ad482a266ffc9a6e5897864e9f76cc61e78e"
+      "sha256": "6cd1f9e517c191c853559b0668c15a9c854c30a76990ee2ee4aa12143114a011"
     },
     {
       "name": "history-2.json",
       "count": 24,
-      "sha256": "affb242e50a507825a01d996710e50542093db5d643203ebcd7f8b4242e11d26"
+      "sha256": "18b8e8bfce13bb0d8a2d497594ba7db0e1555294c13c1545f631813ad8d77ad3"
     },
     {
       "name": "history-3.json",
       "count": 24,
-      "sha256": "66e463a7a90d45762fef1b16fa8da25b19b2024b934f0956fb98864ff79cea06"
+      "sha256": "530a681fa0b712d76deb578d8ee9a80f75e87c3c8c2abca5825036267f697dfe"
     },
     {
       "name": "history-4.json",
       "count": 24,
-      "sha256": "8323f983d2514c1dac9fd3ad6fe234b939e47c164bb9eff1dad1e5b060e9dd31"
+      "sha256": "0a46192cff073bc956fb29e63c91df6fcdf338d12a1d02a7100ba9fef516cfac"
     },
     {
       "name": "history-5.json",
       "count": 24,
-      "sha256": "5f0af865a2045bb487d1263e420ea4e361814fefc18686e79942906de0e96393"
+      "sha256": "4b8c8b07584df0499204dc52efdb9c5e5756e216dba78df65c98d8f0e34aa9ef"
     },
     {
       "name": "history-6.json",
       "count": 24,
-      "sha256": "4e6930b94a0982e18dcd6d8f585d9c5418a267ed3c74b3265fb7b65458aafcc5"
+      "sha256": "52e11c2c4f46c033053cdc6388509ba511e85a563db4b25633a347746998a18c"
     },
     {
       "name": "history-7.json",
       "count": 24,
-      "sha256": "b36dd8ff4ec12f098bb0e9b0b16e2217f824f792a3c7ca5ebef6d2f953d6ecb0"
+      "sha256": "aff4ad522dc5f5c697f14340ab0a0ad7824622a41ac40d516295a1981f858c4e"
     },
     {
       "name": "history-8.json",
       "count": 24,
-      "sha256": "9b8e1e1925867e38108eac057f403fc0d183c92f88555f671a6fcbde7e5499cb"
+      "sha256": "faf277c6cbe0c606cbaa3edca13117dc0cfa2d57c01663c55156b711aadf7fb8"
     },
     {
       "name": "history-9.json",
-      "count": 10,
-      "sha256": "e147a673a2440e26d06645b112fbd2c1270dc86fe40d451cd6d9511c9f0a5da9"
+      "count": 13,
+      "sha256": "1e392d7e823a0023cce268e416e860a649412a57982299862d7517659c11c5a7"
     },
     {
       "name": "authors-0.json",
       "count": 24,
-      "sha256": "079e04d75f502353c3102bd564f9139c31aaf43b81e3fdf1a23214bcd8b4a8eb"
+      "sha256": "ba6f050d4297aa6acc3522f785e3af43bc50805885f7f42648e53ecb73e8590a"
     },
     {
       "name": "authors-1.json",
       "count": 24,
-      "sha256": "b2ab5747b54b655a4be6eebcbf2cbda9460fc6a48361301f71adb909be324ae0"
+      "sha256": "791da45a1456ff955c1da3518d13f5fcd92cdeb464b0c5a9e246d41ab03070ef"
     },
     {
       "name": "authors-2.json",
       "count": 24,
-      "sha256": "42bfa5153cc75c66ccb66176ccbb67ed459ea57e3d9bdbc08896e1004cbcc9e6"
+      "sha256": "f44076db8434013c1a6ab90e46a00bda70b9930ef03ffaeb69048efd98cbaa93"
     },
     {
       "name": "authors-3.json",
-      "count": 21,
-      "sha256": "b609910d379478cf1c7142fb54684cf36b3d204d50f00255c45f19763279aa2a"
+      "count": 20,
+      "sha256": "878332cd52ed249f50f61529853b1a14192bfe02b75fc9aea71c86990595ce49"
     },
     {
       "name": "coverage-0.json",
       "count": 24,
-      "sha256": "1e42967a3eb18cfaf4a2821272179ffc1cba9c5da0bf21a93e0f51e7ff559fc9"
+      "sha256": "1aeae4f14bdb0da3d22211904c50ec4838bd4cfc2864ef694a3ef4aac86712c9"
     },
     {
       "name": "coverage-1.json",
       "count": 24,
-      "sha256": "f69c66aa8b69f9b5221b8d24dddd21917718bedbf0b50f65256e31c53ea493f0"
+      "sha256": "dab69df2841e9a932cea35744e71032a30f01019cfe28bb0906c53b54b07fe2e"
     },
     {
       "name": "coverage-2.json",
       "count": 24,
-      "sha256": "4f66555b6e8fad2ce1f66208ccfded840ac2cdf1bf1477ad284566c957ef4cf0"
+      "sha256": "63c688d2b9bc5820c3afd7e74ab9e631c9b4ed82da7935a18491fbb7beafa7e6"
     },
     {
       "name": "coverage-3.json",
       "count": 24,
-      "sha256": "8749805100901ada6b46e87e2459aca4e32a9c4dc468ef279494562883f220c4"
+      "sha256": "2ca9e5802429a0f51130a200ff2e36a649f00cdff5f6d293d1d1755228e57ed0"
     },
     {
       "name": "coverage-4.json",
       "count": 24,
-      "sha256": "86d2b17da6f37423f1090ad0f9d933da976c4f2cfb25105dac534434669b09ac"
+      "sha256": "dbfaaa18963f066d379ff2e23c5da98f21404fc6bf1a59013623b499d0a79fce"
     },
     {
       "name": "coverage-5.json",
-      "count": 1,
-      "sha256": "e7dedbeb94d195c64d4bd9bbccd7cb116060e5f29bd4bb78ff900fb52ca5d3e1"
+      "count": 5,
+      "sha256": "c16cfb89fbefb9ab669668acdf6b4663f6eb859ba41ebe1a058aac4d0f3a5193"
     },
     {
       "name": "failures-0.json",
       "count": 24,
-      "sha256": "16c4dba684c8f6867e81ea7a315e99fbc710efbd1e4a11dff56764f69fc1e77f"
+      "sha256": "82b2b88c0f3cf292f823dcbf6caaaa17b96967744014a4308f8f3680548b0dbc"
     },
     {
       "name": "failures-1.json",
-      "count": 13,
-      "sha256": "644a1196405c7e615cb2bcbe70c486e9d1ef173ea081d322702622b08940c9bc"
+      "count": 17,
+      "sha256": "fe5b3463e7018be5974521cb217cc05ed044148d57a287e47a64be6fbd3b8338"
     }
   ]
 }
